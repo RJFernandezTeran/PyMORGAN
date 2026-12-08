@@ -259,3 +259,4 @@ dist_installer/
 *.m
 *.pdat
 *.p2dat
+!src/pymorgan/cal/ref_spectra/FGB67_Abs.csv

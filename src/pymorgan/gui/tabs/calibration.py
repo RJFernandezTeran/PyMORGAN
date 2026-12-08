@@ -106,6 +106,8 @@ class CalibrationTabMixin:
                 ax = getattr(self.cal_canvas_pump, target_ax)
                 btn.clicked.connect(lambda _, a=ax, t=title: self.cal_canvas_pump._popup_subplot(a, t))
 
+        self._add_cal_detector_threshold_control()
+
         if hasattr(self, "cal_combo_unit_mode") and self.cal_combo_unit_mode is not None:
             self.cal_combo_unit_mode.setCurrentIndex(0)
             self.cal_combo_unit_mode.currentIndexChanged.connect(self._on_cal_unit_mode_changed)
@@ -200,6 +202,36 @@ class CalibrationTabMixin:
 
         if hasattr(self, "cal_set_btn_refit_shaper") and self.cal_set_btn_refit_shaper is not None:
             self.cal_set_btn_refit_shaper.clicked.connect(self._on_cal_shaper_do_fit)
+
+    def _add_cal_detector_threshold_control(self):
+        """Add the 'Detector max absorbance' spin box to the model settings group."""
+        layout = getattr(self, "cal_set_model_layout", None)
+        if layout is None or hasattr(self, "cal_set_det_threshold"):
+            return
+        from PyQt6.QtWidgets import QDoubleSpinBox, QLabel
+
+        lbl = QLabel("Detector max Abs (above = Inf)")
+        lbl.setToolTip("Reference absorbance values at or above this threshold are treated as infinite (saturated).")
+        spin = QDoubleSpinBox()
+        spin.setRange(0.1, 100.0)
+        spin.setDecimals(2)
+        spin.setSingleStep(0.1)
+        spin.setValue(3.0)
+        spin.setToolTip(lbl.toolTip())
+        row = layout.rowCount()
+        layout.addWidget(lbl, row, 0)
+        layout.addWidget(spin, row, 1)
+        self.cal_set_lbl_det_threshold = lbl
+        self.cal_set_det_threshold = spin
+
+    def _cal_apply_detector_threshold(self, y):
+        """Return ``y`` with values >= the detector threshold set to +inf."""
+        spin = getattr(self, "cal_set_det_threshold", None)
+        arr = np.array(y, dtype=float)
+        if spin is None:
+            return arr
+        arr[arr >= spin.value()] = np.inf
+        return arr
 
     def _get_cal_spectral_range(self) -> str | None:
         """Return active canonical spectral range ('mid-ir', 'uv-vis', 'nir', 'uv', 'vis') for PyMESS or HARPIA."""
@@ -1061,7 +1093,7 @@ class CalibrationTabMixin:
             ref_y = np.sin(np.linspace(0, np.pi, 500)) ** 2
         else:
             ref_x = ref_spec.spectral_axis
-            ref_y = ref_spec.absorbance
+            ref_y = self._cal_apply_detector_threshold(ref_spec.absorbance)
 
         from pymorgan.cal import get_default_calibration_params
         p_def = get_default_calibration_params(cal_type_idx, spectral_range=spec_range)
@@ -1479,7 +1511,7 @@ class CalibrationTabMixin:
             fit_res = fit_wavelength_axis(
                 meas_y=a_pump,
                 ref_x=ref_spec.spectral_axis,
-                ref_y=ref_spec.absorbance,
+                ref_y=self._cal_apply_detector_threshold(ref_spec.absorbance),
                 cal_type_code=cal_type_idx,
                 cwl=opts["cwl"],
                 ppnm_guess=opts["ppnm_guess"],
