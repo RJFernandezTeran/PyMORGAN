@@ -210,11 +210,13 @@ class CalibrationTabMixin:
             return
         from PyQt6.QtWidgets import QDoubleSpinBox, QLabel
 
-        lbl = QLabel("Detector max Abs (above = Inf)")
-        lbl.setToolTip("Reference absorbance values at or above this threshold are treated as infinite (saturated).")
+        lbl = QLabel("Saturation Abs:")
+        lbl.setStyleSheet("font-weight: bold;")
+        lbl.setToolTip("Detector saturation limit: reference absorbance at or above this value is treated as infinite.")
         spin = QDoubleSpinBox()
         spin.setRange(0.1, 100.0)
         spin.setDecimals(2)
+        spin.setSuffix(" OD")
         spin.setSingleStep(0.1)
         spin.setValue(3.0)
         spin.setToolTip(lbl.toolTip())
