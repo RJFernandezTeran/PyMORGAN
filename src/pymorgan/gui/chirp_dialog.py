@@ -55,7 +55,13 @@ class ChirpFitOptionsDialog(QDialog):
         self._active_detector = max(0, min(int(active_detector), self._n_detectors - 1))
         clean_t_unit = (time_unit or "ps").replace("$", "").strip() or "ps"
         self._time_unit = clean_t_unit
-        if clean_t_unit == "ns":
+        if clean_t_unit == "s":
+            self._sub_time_unit = "ms"
+        elif clean_t_unit == "ms":
+            self._sub_time_unit = "\u00b5s"
+        elif clean_t_unit in ("us", "\u00b5s", "\u03bcs", r"\mus"):
+            self._sub_time_unit = "ns"
+        elif clean_t_unit == "ns":
             self._sub_time_unit = "ps"
         elif clean_t_unit == "ps":
             self._sub_time_unit = "fs"

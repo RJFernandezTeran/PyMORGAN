@@ -84,7 +84,12 @@ def read_P2DAT(datafilename: str) -> LoaderResult:
     """
     import pandas as pd
 
-    data = np.array(pd.read_csv(datafilename, skiprows=0, header=None))
+    try:
+        df = pd.read_csv(datafilename, skiprows=0, header=None, encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        df = pd.read_csv(datafilename, skiprows=0, header=None, encoding="latin-1")
+    df = df.dropna(axis=0, how="all").dropna(axis=1, how="all")
+    data = np.array(df, dtype=float)
 
     delays = data[0, 2:]
     pump = np.unique(data[1:, 0])

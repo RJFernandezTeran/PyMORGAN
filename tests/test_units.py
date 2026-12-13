@@ -139,3 +139,82 @@ def test_plot_kinetics_and_scan_kinetics_unit_aware_labels(tmp_path):
     texts = [t.get_text() for t in ax_s2_list.get_legend().get_texts()]
     assert any("eV" in txt for txt in texts)
     plt.close("all")
+
+
+def test_raw_seconds_time_unit_and_conversions():
+    for token in ("s", "sec", "seconds"):
+        u = hlp.units2dic("nm", token, "mOD")
+        assert u["unitsT_ltx"] == "s"
+        assert u["T"] == "s"
+
+    # Auto-scaling from raw seconds across all SI decades (previously broke below 1 ns)
+    assert hlp.ConvertTimeUnits(5e-15, "s") == pytest.approx((5.0, "fs"))
+    assert hlp.ConvertTimeUnits(5e-12, "s") == pytest.approx((5.0, "ps"))
+    assert hlp.ConvertTimeUnits(1e-9, "s") == pytest.approx((1.0, "ns"))
+    val_us, unit_us = hlp.ConvertTimeUnits(2.5e-6, "s")
+    assert val_us == pytest.approx(2.5) and unit_us == r"$\mu$s"
+    assert hlp.ConvertTimeUnits(0.05, "s") == pytest.approx((50.0, "ms"))
+    assert hlp.ConvertTimeUnits(2.5, "s") == pytest.approx((2.5, "s"))
+    assert hlp.ConvertTimeUnits(1500.0, "s") == pytest.approx((1500.0, "s"))
+    assert hlp.ConvertTimeUnits(0.2, "fs") == pytest.approx((0.2, "fs"))
+    assert hlp.ConvertTimeUnits(5, "s", Unit_out="ms") == pytest.approx((5000.0, "ms"))
+    assert hlp.ConvertTimeUnits(2.0, "sec", Unit_out="ms") == pytest.approx((2000.0, "ms"))
+
+    # Cut list parsing & lifetime formatting in raw seconds
+    vals_s = hlp.parse_value_list("500 ms, 2.5 sec, 1e6 us, 2 s", target_time_unit="s")
+    assert vals_s == pytest.approx([0.5, 2.5, 1.0, 2.0])
+    assert hlp.format_lifetime_label(5e-12, "s") == "5 ps"
+
+
+def test_trxps_energy_and_deltai_units_and_plotting():
+    u_bind = hlp.units2dic("ev_bind_O1s", "ps", "deltaI")
+    assert u_bind["unitsL_lbl"] == "O 1s binding energy"
+    assert u_bind["unitsL_ltx"] == "eV"
+    assert u_bind["L"] == "eV_bind_O1s"
+    assert u_bind["unitsZ"] == "deltaI"
+    assert u_bind["unitsZ_lbl"] == r"$\Delta$I"
+    assert u_bind["unitsZ_ltx"] == ""
+    assert hlp.is_photoelectron_energy(u_bind) is True
+    assert hlp.native_x_unit(u_bind) == "eV"
+
+    u_kin = hlp.units2dic("eV_kin_N1s", "s", "deltaI")
+    assert u_kin["unitsL_lbl"] == "N 1s kinetic energy"
+    assert u_kin["unitsL_ltx"] == "eV"
+    assert u_kin["L"] == "eV_kin_N1s"
+    assert u_kin["unitsT_ltx"] == "s"
+
+    u_plain_bind = hlp.units2dic("eV_bind", "ms", "deltaI")
+    assert u_plain_bind["unitsL_lbl"] == "Binding energy"
+    u_fe = hlp.units2dic("eV_bind_Fe2p", "ps", "mOD")
+    assert u_fe["unitsL_lbl"] == "Fe 2p binding energy"
+
+    assert hlp.fmtZlabel("()", r"$\Delta$I", "") == r"$\Delta$I"
+    assert hlp.fmtZlabel("/", r"$\Delta$I", "", twoLines=True) == r"$\Delta$I"
+
+    from pymorgan.oneD.dataset import Dataset1D
+
+    delays = np.array([-0.5, 0.5, 5.0, 20.0])
+    be = np.linspace(525.0, 536.0, 15)
+    Z = np.outer(np.exp(-np.clip(delays, 0.0, None) / 4.0), np.exp(-((be - 530.5) ** 2) / 2.0))
+    ds = Dataset1D(Z, delays, be, units=u_bind)
+
+    # Even if x_axis_unit is nm and delta_a_units is x1E3, trXPS keeps binding energy (eV) and Delta I
+    pm.update_settings(x_axis_unit="nm", delta_a_units="x1E3")
+    ax_c = ds.plot_contour()
+    assert ax_c.get_xlabel() == "O 1s binding energy (eV)"
+    fig = ax_c.figure
+    cbar_texts = [f"{ax.get_title(loc='left')} {ax.get_title()} {ax.get_ylabel()}" for ax in fig.axes]
+    assert any(r"$\Delta$I" in txt for txt in cbar_texts)
+    assert not any("mOD" in txt or "10^{3}" in txt or "()" in txt for txt in cbar_texts)
+
+    ax_s = ds.plot_spectra([5.0])
+    assert ax_s.get_xlabel() == "O 1s binding energy (eV)"
+    assert ax_s.get_ylabel() == r"$\Delta$I"
+
+    ax_k, _, _ = ds.plot_kinetics([530.5])
+    assert ax_k.get_ylabel() == r"$\Delta$I"
+    assert ax_k.get_legend().get_texts()[0].get_text().endswith(" eV")
+
+    ax_3d = ds.plot_surface()
+    assert ax_3d.get_zlabel() == r"$\Delta$I"
+    plt.close("all")

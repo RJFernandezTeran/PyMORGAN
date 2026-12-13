@@ -241,7 +241,7 @@ class ScatterRemovalDialog(QDialog):
         self.ctrl_layout.addWidget(desc)
 
         # --- Group 1: Pre-Zero & Scope ---
-        grp_scope = QGroupBox("1. Pre-Zero & Scope")
+        grp_scope = QGroupBox("1. Pre-Zero && Scope")
         v_scope = QVBoxLayout(grp_scope)
         v_scope.setSpacing(5)
 

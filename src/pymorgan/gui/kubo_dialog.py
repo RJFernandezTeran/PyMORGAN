@@ -307,7 +307,7 @@ class KuboDialog(QDialog):
         control_layout.setSpacing(6)
 
         # Top Bar: Population Delay Selector + Prev/Next + Update Preview
-        delay_grp = QGroupBox("Population Delay (t₂) & Live Preview")
+        delay_grp = QGroupBox("Population Delay (t₂) && Live Preview")
         delay_bar = QHBoxLayout(delay_grp)
         delay_bar.setContentsMargins(8, 6, 8, 6)
 
@@ -886,7 +886,7 @@ class KuboDialog(QDialog):
 
     def _on_add_band_toggled(self, checked: bool):
         if checked:
-            self.btn_add_band_plot.setText("🎯 Click GSB & Drag to ESA...")
+            self.btn_add_band_plot.setText("🎯 Click GSB && Drag to ESA...")
         else:
             self.btn_add_band_plot.setText("🎯 Add Band (Click/Drag Plot)")
 

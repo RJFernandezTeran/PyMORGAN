@@ -402,8 +402,8 @@ def test_twoD_gaussian_dialog(qapp, tmp_path):
     dlg = TwoDGaussianFitDialog(None, ds)
     assert hasattr(dlg, "tab_widget")
     assert dlg.tab_widget.count() == 2
-    assert dlg.tab_widget.tabText(0) == "Peaks & Modes"
-    assert dlg.tab_widget.tabText(1) == "Fitting Options & Bounds"
+    assert dlg.tab_widget.tabText(0) == "Peaks && Modes"
+    assert dlg.tab_widget.tabText(1) == "Fitting Options && Bounds"
 
     assert hasattr(dlg, "spn_pos_tol")
     assert hasattr(dlg, "spn_anharm_min")

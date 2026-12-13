@@ -47,7 +47,7 @@ class TimeDerivativeDialog(QDialog):
         settings_layout = QHBoxLayout()
 
         # Group 1: Delay Cutoff & Interpolation
-        grp_time = QGroupBox("Delay Window & Interpolation")
+        grp_time = QGroupBox("Delay Window && Interpolation")
         vbox_time = QVBoxLayout(grp_time)
 
         # Cutoff

@@ -94,6 +94,9 @@ def setXYlabels(
 
 
 def fmtZlabel(labelStyle, unitsZ_lbl, unitsZ_ltx, twoLines=False):
+    if not unitsZ_ltx:
+        return r"%s" % (unitsZ_lbl,)
+
     if twoLines:
         NLspace = "\n"
     else:
@@ -175,43 +178,135 @@ def fmt2Dlabel_wavelength(labelStyle, freqLabel, unitsF="nm"):
     return pumpAll, probeAll
 
 
-def units2dic(unitsL, unitsT, unitsZ):
-    match unitsL:
-        case "cm^{-1}" | "cm-1":
-            unitsL_lbl = "Wavenumber"
-            unitsL_ltx = r"cm$^{-1}$"
-        case "nm":
-            unitsL_lbl = "Wavelength"
-            unitsL_ltx = r"nm"
-        case "eV":
-            unitsL_lbl = "Energy"
-            unitsL_ltx = r"eV"
-        case "px" | "pix" | "pixels" | "pixel":
-            unitsL_lbl = "Pixel"
-            unitsL_ltx = r"px"
-        case _:
-            unitsL_lbl = "Probe"
-            unitsL_ltx = str(unitsL)
+def _sanitise_unit_token(token: object) -> str:
+    """Strip BOM, zero-width marks, outer whitespace, and enclosing quotes."""
+    return str(token or "").strip("\ufeff\u200b\u200c\u200d \t\r\n\"'")
 
-    match unitsZ:
-        case "mOD":
-            unitsZ_lbl = r"$\Delta$A"
-            unitsZ_ltx = r"mOD"
-        case "int":
-            unitsZ_lbl = r"Intensity"
-            unitsZ_ltx = r"a.u."
-        case "int2D":
-            unitsZ_lbl = r"2D Intensity"
-            unitsZ_ltx = r"a.u."
-        case "x1E3":
-            unitsZ_lbl = r"$\Delta$A"
-            unitsZ_ltx = r"$\times 10^{3}$"
-        case "dimensionless":
-            unitsZ_lbl = r"Anisotropy $r$"
-            unitsZ_ltx = r""
-        case _:
-            unitsZ_lbl = str(unitsZ)
-            unitsZ_ltx = str(unitsZ)
+
+_XPS_TOKEN_RE = re.compile(r"^ev[_-](bind|kin)(?:[_-](.+))?$", re.IGNORECASE)
+_XPS_EDGE_RE = re.compile(
+    r"^([A-Za-z]{1,2})[_\s-]*(\d+[spdfgSPDFG](?:[_-]?\d/\d)?|[KLMNOklmno]\d*)$"
+)
+
+
+def _parse_xps_unit_token(token: str) -> tuple[str, str, str] | None:
+    """Parse trXPS energy unit tokens such as ``eV_bind_O1s`` or ``eV_kin_N1s``.
+
+    Returns ``(quantity_label, latex_unit, short_token)`` when matched, else ``None``.
+    """
+    m = _XPS_TOKEN_RE.match(token.strip())
+    if m is None:
+        return None
+    kind_canon = m.group(1).lower()
+    kind_phrase = "binding energy" if kind_canon == "bind" else "kinetic energy"
+    suf = (m.group(2) or "").strip()
+    if not suf:
+        return (kind_phrase.capitalize(), "eV", f"eV_{kind_canon}")
+    em = _XPS_EDGE_RE.match(suf)
+    if em is not None:
+        elem = em.group(1).capitalize()
+        raw_edge = em.group(2).lstrip("_- ").replace("_", "")
+        edge = (raw_edge[0] + raw_edge[1:].lower()) if raw_edge[0].isdigit() else raw_edge.upper()
+        return (f"{elem} {edge} {kind_phrase}", "eV", f"eV_{kind_canon}_{elem}{edge}")
+    clean = suf.replace("_", " ").strip()
+    return (f"{clean} {kind_phrase}", "eV", f"eV_{kind_canon}_{suf}")
+
+
+def is_photoelectron_energy(units_or_dataset) -> bool:
+    """Return True when a dataset or Units dict uses binding or kinetic energy (eV)."""
+    if units_or_dataset is None:
+        return False
+    if isinstance(units_or_dataset, dict):
+        units = units_or_dataset
+    else:
+        units = getattr(units_or_dataset, "units", None) or {}
+        if not isinstance(units, dict):
+            return False
+    tok = str(units.get("L", "")).strip().lower()
+    if tok.startswith(("ev_bind", "ev_kin")):
+        return True
+    lbl = str(units.get("unitsL_lbl", "")).strip().lower()
+    return "binding energy" in lbl or "kinetic energy" in lbl
+
+
+def units2dic(unitsL, unitsT, unitsZ):
+    unitsL = _sanitise_unit_token(unitsL)
+    unitsT_raw = _sanitise_unit_token(unitsT)
+    unitsZ = _sanitise_unit_token(unitsZ)
+
+    xps = _parse_xps_unit_token(unitsL)
+    if xps is not None:
+        unitsL_lbl, unitsL_ltx, unitsL_short = xps
+    elif unitsL.lower() == "ev":
+        unitsL_lbl = "Energy"
+        unitsL_ltx = r"eV"
+        unitsL_short = "eV"
+    else:
+        match unitsL:
+            case "cm^{-1}" | "cm^-1" | "cm-1":
+                unitsL_lbl = "Wavenumber"
+                unitsL_ltx = r"cm$^{-1}$"
+                unitsL_short = "cm-1"
+            case "in^{-1}" | "in^-1" | "in-1":
+                unitsL_lbl = "Wavenumber"
+                unitsL_ltx = r"in$^{-1}$"
+                unitsL_short = "in-1"
+            case "nm":
+                unitsL_lbl = "Wavelength"
+                unitsL_ltx = r"nm"
+                unitsL_short = "nm"
+            case "THz":
+                unitsL_lbl = "Frequency"
+                unitsL_ltx = r"THz"
+                unitsL_short = "THz"
+            case "px" | "pix" | "pixels" | "pixel":
+                unitsL_lbl = "Pixel"
+                unitsL_ltx = r"px"
+                unitsL_short = unitsL
+            case _:
+                unitsL_lbl = "Probe"
+                unitsL_ltx = unitsL
+                unitsL_short = unitsL
+
+    t_compact = re.sub(r"\s+", "", unitsT_raw).lower()
+    if t_compact in ("us", "\u00b5s", "\u03bcs", r"\mus", r"$\mu$s"):
+        unitsT_ltx = r"$\mu$s"
+        unitsT_short = "us"
+    elif t_compact in ("s", "sec", "secs", "second", "seconds"):
+        unitsT_ltx = "s"
+        unitsT_short = "s"
+    elif t_compact in ("fs", "ps", "ns", "ms"):
+        unitsT_ltx = t_compact
+        unitsT_short = t_compact
+    else:
+        unitsT_ltx = unitsT_raw
+        unitsT_short = unitsT_raw
+
+    z_compact = re.sub(r"\s+", "", unitsZ).lower()
+    if z_compact in ("deltai", "delta_i", r"\deltai"):
+        unitsZ = "deltaI"
+        unitsZ_lbl = r"$\Delta$I"
+        unitsZ_ltx = r""
+    else:
+        match unitsZ:
+            case "mOD":
+                unitsZ_lbl = r"$\Delta$A"
+                unitsZ_ltx = r"mOD"
+            case "int":
+                unitsZ_lbl = r"Intensity"
+                unitsZ_ltx = r"a.u."
+            case "int2D":
+                unitsZ_lbl = r"2D Intensity"
+                unitsZ_ltx = r"a.u."
+            case "x1E3":
+                unitsZ_lbl = r"$\Delta$A"
+                unitsZ_ltx = r"$\times 10^{3}$"
+            case "dimensionless":
+                unitsZ_lbl = r"Anisotropy $r$"
+                unitsZ_ltx = r""
+            case _:
+                unitsZ_lbl = str(unitsZ)
+                unitsZ_ltx = str(unitsZ)
 
     Units = {
         "unitsL_lbl": unitsL_lbl,
@@ -219,9 +314,9 @@ def units2dic(unitsL, unitsT, unitsZ):
         "unitsZ_lbl": unitsZ_lbl,
         "unitsZ_ltx": unitsZ_ltx,
         "unitsZ": unitsZ,
-        "unitsT_ltx": unitsT,
-        "L": "cm-1" if unitsL == "cm^{-1}" else str(unitsL),
-        "T": str(unitsT),
+        "unitsT_ltx": unitsT_ltx,
+        "L": unitsL_short,
+        "T": unitsT_short,
         "Z": str(unitsZ),
     }
 
@@ -283,7 +378,22 @@ def convert_spectral(x, unit_in, unit_out):
 
 def native_x_unit(Units):
     """Return the dataset's native spectral-axis unit token from its Units dict."""
-    return _NATIVE_FROM_LBL.get((Units or {}).get("unitsL_lbl", ""), "nm")
+    u = Units or {}
+    lbl = str(u.get("unitsL_lbl", ""))
+    hit = _NATIVE_FROM_LBL.get(lbl)
+    if hit is not None:
+        return hit
+    tok = str(u.get("L", "")).strip().lower()
+    ltx = str(u.get("unitsL_ltx", "")).strip().lower()
+    if tok.startswith("ev") or ltx == "ev" or "energy" in lbl.lower():
+        return "eV"
+    if tok in ("cm-1", "cm^-1", "cm^{-1}"):
+        return "cm-1"
+    if tok in ("in-1", "in^-1", "in^{-1}"):
+        return "in-1"
+    if tok == "thz":
+        return "THz"
+    return "nm"
 
 
 def is_uncalibrated_probe(units_or_dataset) -> bool:
@@ -807,6 +917,10 @@ _TIME_UNIT_ALIASES: dict[str, str] = {
     r"\mus": r"$\mu$s",
     "ms": "ms",
     "s": "s",
+    "sec": "s",
+    "secs": "s",
+    "second": "s",
+    "seconds": "s",
 }
 
 
@@ -845,62 +959,39 @@ def plain_time_unit(units_or_token) -> str:
 
 
 def ConvertTimeUnits(t_in, Unit_in, Unit_out=None, roundT=False):
-    if Unit_in not in _TIME_UNIT_EXPONENTS:
+    canon_in = _normalize_time_unit_token(Unit_in) if isinstance(Unit_in, str) else None
+    if canon_in not in _TIME_UNIT_EXPONENTS:
         # Previously this fell through the match and failed later with an
         # UnboundLocalError naming an internal variable, which said nothing
         # about the actual problem.
         raise ValueError(
             f"unknown time unit {Unit_in!r}; expected one of {sorted(_TIME_UNIT_EXPONENTS)}"
         )
-    match Unit_in:
-        case "fs":
-            u_in = -15
-        case "ps":
-            u_in = -12
-        case "ns":
-            u_in = -9
-        case r"$\mu$s":
-            u_in = -6
-        case "ms":
-            u_in = -3
-        case "s":
-            u_in = 0
+    u_in = _TIME_UNIT_EXPONENTS[canon_in]
 
     if Unit_out is None:
-        t_out = t_in
+        t_out = float(t_in)
         u_shift = 0
-        if np.abs(t_in) < 1e-9:
+        abs_sec = abs(float(t_in)) * (10.0**u_in)
+        if float(t_in) == 0.0 or abs_sec < 1e-24:
             pass
         else:
-            while np.abs(t_out) < 1 or np.abs(t_out) >= 1e3:
-                if np.abs(t_out) <= 1:
-                    u_shift = u_shift + 3
-                elif np.abs(t_out) >= 1e3:
-                    u_shift = u_shift - 3
-                else:
-                    u_shift = 0
-                if np.abs(u_shift) > 300:
-                    u_shift = 0
-                    t_out = t_in
-                    break
-                t_out = t_in * 10**u_shift
+            while abs(t_out) < 1.0 and (u_in - u_shift) > -15:
+                u_shift += 3
+                t_out = float(t_in) * (10.0**u_shift)
+            while abs(t_out) >= 1e3 and (u_in - u_shift) < 0:
+                u_shift -= 3
+                t_out = float(t_in) * (10.0**u_shift)
     else:
-        match Unit_out:
-            case "fs":
-                u_shift = u_in + 15
-            case "ps":
-                u_shift = u_in + 12
-            case "ns":
-                u_shift = u_in + 9
-            case r"$\mu$s":
-                u_shift = u_in + 6
-            case "ms":
-                u_shift = u_in + 3
-            case "s":
-                u_shift = u_in + 0
-        t_out = t_in * 10**u_shift
+        canon_out = _normalize_time_unit_token(Unit_out) if isinstance(Unit_out, str) else None
+        if canon_out not in _TIME_UNIT_EXPONENTS:
+            raise ValueError(
+                f"unknown target time unit {Unit_out!r}; expected one of {sorted(_TIME_UNIT_EXPONENTS)}"
+            )
+        u_shift = u_in - _TIME_UNIT_EXPONENTS[canon_out]
+        t_out = float(t_in) * (10.0**u_shift)
 
-    if roundT:
+    if roundT and t_out != 0.0 and np.isfinite(t_out):
         if abs(t_out) <= 1:
             t_out = np.round(t_out, 2)
         elif abs(t_out) <= 10:
@@ -909,6 +1000,9 @@ def ConvertTimeUnits(t_in, Unit_in, Unit_out=None, roundT=False):
             t_out = np.round(t_out / 100, 2) * 100
         elif abs(t_out) <= 1000:
             t_out = np.round(t_out / 1000, 2) * 1000
+        else:
+            decade = 10.0 ** np.floor(np.log10(abs(t_out)))
+            t_out = np.round(t_out / decade, 2) * decade
 
     u_out = u_in - u_shift
     match u_out:
@@ -1055,7 +1149,8 @@ def format_lifetime_label(
     use_pair = bool(pair_round and has_err)
     plain_round = bool(roundT and not use_pair)
 
-    if unit_in not in _TIME_UNIT_EXPONENTS:
+    canon_in = _normalize_time_unit_token(unit_in) if isinstance(unit_in, str) else None
+    if canon_in not in _TIME_UNIT_EXPONENTS:
         # An unknown (or absent) unit is not an error here: arrays fitted
         # without a dataset have no unit at all. Format the number and say
         # nothing about units rather than inventing one.
@@ -1063,10 +1158,10 @@ def format_lifetime_label(
         scaled = float(err) if has_err else None
         return _value_pm_error(value, scaled, digits, use_pair)
 
-    value, unit_out = ConvertTimeUnits(tau, unit_in, roundT=plain_round)
+    value, unit_out = ConvertTimeUnits(tau, canon_in, roundT=plain_round)
     scaled = None
     if has_err:
-        scaled, _ = ConvertTimeUnits(float(err), unit_in, Unit_out=unit_out)
+        scaled, _ = ConvertTimeUnits(float(err), canon_in, Unit_out=unit_out)
         if plain_round:
             scaled = float("%.2g" % scaled)
     return f"{_value_pm_error(value, scaled, digits, use_pair)} {unit_out}"
@@ -1159,7 +1254,7 @@ def add_glow(ax, x, y, colour=None, base_frac=0.04, *, color=None):
 
 
 _TIME_SUFFIX_RE = re.compile(
-    r"^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(fs|ps|ns|us|\u00b5s|\u03bcs|ms|s)$",
+    r"^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(fs|ps|ns|us|\u00b5s|\u03bcs|ms|secs?|seconds?|s)$",
     re.IGNORECASE,
 )
 

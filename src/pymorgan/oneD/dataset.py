@@ -867,6 +867,17 @@ class Dataset1D:
                 y=hlp.delay_axis_unit(units),
                 z=hlp.signal_axis_unit(units),
             )
+        if hlp.is_photoelectron_energy(units):
+            return hlp.DatasetUnits(
+                x=hlp.AxisUnit(
+                    quantity=str(units.get("unitsL_lbl") or "Energy"),
+                    unit=str(units.get("L") or "eV"),
+                    latex=str(units.get("unitsL_ltx") or "eV"),
+                    scale=1.0,
+                ),
+                y=hlp.delay_axis_unit(units),
+                z=hlp.signal_axis_unit(units),
+            )
         native = hlp.native_x_unit(units)
         scale = 1.0
         unit = native
@@ -906,7 +917,9 @@ class Dataset1D:
                 u.get("unitsL_lbl", ""), _ltx_to_text(u.get("unitsL_ltx", ""))
             )
         noise_unit = (
-            "mOD" if u.get("unitsZ") in ("mOD", "x1E3") else _ltx_to_text(u.get("unitsZ_ltx", ""))
+            "mOD"
+            if u.get("unitsZ") in ("mOD", "x1E3")
+            else (_ltx_to_text(u.get("unitsZ_ltx", "")) or _ltx_to_text(u.get("unitsZ_lbl", "")))
         )
 
         probe = np.asarray(self.probe, dtype=float)
@@ -956,7 +969,9 @@ class Dataset1D:
             probe_unit = probe_unit.replace("cm⁻¹", "cm-1")
 
         noise_unit = (
-            "mOD" if u.get("unitsZ") in ("mOD", "x1E3") else _ltx_to_text(u.get("unitsZ_ltx", ""))
+            "mOD"
+            if u.get("unitsZ") in ("mOD", "x1E3")
+            else (_ltx_to_text(u.get("unitsZ_ltx", "")) or _ltx_to_text(u.get("unitsZ_lbl", "")))
         )
         noise_unit = noise_unit.replace("cm⁻¹", "cm-1")
 

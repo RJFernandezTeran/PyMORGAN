@@ -46,9 +46,11 @@ def _normalize_probe_unit(raw: str | None, probe: np.ndarray) -> str:
 
 def _normalize_time_unit(raw: str | None) -> str:
     low = (raw or "").strip().lower()
-    for unit in ("fs", "ps", "ns", "us"):
+    for unit in ("fs", "ps", "ns", "us", "ms"):
         if re.search(rf"\b{unit}\b", low):
             return unit
+    if re.search(r"\b(?:secs?|seconds?|s)\b", low):
+        return "s"
     return "ps"
 
 

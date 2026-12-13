@@ -850,7 +850,7 @@ def open_local_python_setup_dialog(parent=None) -> None:
     mode_vbox.addWidget(rb_pypi)
     mode_vbox.addWidget(rb_github)
 
-    chk_fonts = QCheckBox("Install & verify TeX Gyre Heros fonts in Matplotlib for this environment")
+    chk_fonts = QCheckBox("Install && verify TeX Gyre Heros fonts in Matplotlib for this environment")
     chk_fonts.setChecked(True)
     mode_vbox.addWidget(chk_fonts)
 
@@ -870,7 +870,7 @@ def open_local_python_setup_dialog(parent=None) -> None:
     btn_row = QHBoxLayout()
     btn_row.setSpacing(10)
 
-    btn_install = QPushButton("Configure Selected Python\nInstall & Verify")
+    btn_install = QPushButton("Configure Selected Python\nInstall && Verify")
     btn_install.setObjectName("btnInstall")
     btn_install.setMinimumHeight(42)
     btn_install.setCursor(Qt.CursorShape.PointingHandCursor)

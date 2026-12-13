@@ -375,11 +375,24 @@ class PlotControlsPanel(QObject):
         zabs = float(np.nanmax(np.abs(finite))) or self._zabs_full
         return (zabs, float(np.nanmin(finite)), float(np.nanmax(finite)))
 
+    def _z_readout_prefix(self) -> str:
+        """Human-readable Z-range prefix matching the dataset signal unit."""
+        ds = getattr(self, "_dataset", None)
+        u = (getattr(ds, "units", None) or {}) if ds is not None else {}
+        z_tok = str(u.get("unitsZ", "") or u.get("Z", "") or "").strip()
+        if not z_tok or z_tok in ("mOD", "x1E3"):
+            return "Max ΔAbs (mOD)"
+        if z_tok.lower() == "deltai":
+            return "Max ΔI"
+        lbl = str(u.get("unitsZ_lbl", "") or z_tok).replace("$", "").replace(r"\Delta", "Δ").strip()
+        ltx = str(u.get("unitsZ_ltx", "") or "").replace("$", "").strip()
+        return f"Max {lbl} ({ltx})" if ltx else f"Max {lbl}"
+
     def _refresh_zref(self):
         """Recompute the Z reference + read-out and rescale Z at the current %."""
         zabs, zlo, zhi = self._compute_zref()
         self._zabs = zabs or 1.0
-        self.z_range.setText(f"Max ΔAbs (mOD): {zlo:.3g}, {zhi:.3g}")
+        self.z_range.setText(f"{self._z_readout_prefix()}: {zlo:.3g}, {zhi:.3g}")
         self._apply_pct(float(self.z_pct.value()))
 
     def _on_symmetric(self, on: bool):
@@ -401,6 +414,8 @@ class PlotControlsPanel(QObject):
         """Effective spectral display unit (resolves "native" against the data)."""
         if self._is_uncalibrated():
             return "px"
+        if self._dataset is not None and hlp.is_photoelectron_energy(self._dataset):
+            return "eV"
         native = hlp.native_x_unit(self._dataset.units) if self._dataset is not None else "nm"
         return hlp.resolve_x_unit(pm.get_settings().x_axis_unit.value, native)
 
@@ -427,7 +442,7 @@ class PlotControlsPanel(QObject):
         """Switch the spectral display unit, converting the X spin-box limits."""
         old = self._x_display
         pm.update_settings(x_axis_unit=value)
-        if self._is_uncalibrated():
+        if self._is_uncalibrated() or hlp.is_photoelectron_energy(self._dataset):
             return
         new = self._display_unit()
         if self._dataset is not None and old != new:
@@ -560,7 +575,7 @@ class PlotControlsPanel(QObject):
                 w.blockSignals(True)
                 w.setValue(v)
                 w.blockSignals(False)
-            self.z_range.setText(f"Max ΔAbs (mOD): {zlo:.3g}, {zhi:.3g}")
+            self.z_range.setText(f"{self._z_readout_prefix()}: {zlo:.3g}, {zhi:.3g}")
             if self.restrict_z_chk.isChecked():
                 self._refresh_zref()
 
@@ -590,11 +605,12 @@ class PlotControlsPanel(QObject):
             return
 
         uncal = self._is_uncalibrated()
+        xps = hlp.is_photoelectron_energy(dataset)
         for w in (self.cmb_xunit, self.secondary_chk, getattr(self, "_lbl_xunit", None)):
             if w is not None:
-                w.setEnabled(not uncal)
+                w.setEnabled(not uncal and not xps)
 
-        self._x_display = "px" if uncal else self._display_unit()
+        self._x_display = "px" if uncal else ("eV" if xps else self._display_unit())
 
         n_det = getattr(dataset, "n_detectors", 1)
         if hasattr(self, "detector_spin") and self.detector_spin is not None:
@@ -676,7 +692,7 @@ class PlotControlsPanel(QObject):
         self.z_pct.blockSignals(True)
         self.z_pct.setValue(100)
         self.z_pct.blockSignals(False)
-        self.z_range.setText(f"Max ΔAbs (mOD): {zlo:.3g}, {zhi:.3g}")
+        self.z_range.setText(f"{self._z_readout_prefix()}: {zlo:.3g}, {zhi:.3g}")
 
     def restore_limits(self):
         """Reset every limit/scale to the current dataset's defaults."""

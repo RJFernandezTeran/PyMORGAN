@@ -135,7 +135,7 @@ class TwoDIntegralDynamicsDialog(QDialog):
 
         # Right panel: Kinetic plot & fitting
         right_layout = QVBoxLayout()
-        fit_group = QGroupBox("Kinetic Trace I(t₂) & Exponential Fit")
+        fit_group = QGroupBox("Kinetic Trace I(t₂) && Exponential Fit")
         fit_layout = QVBoxLayout(fit_group)
 
         # Time axis mode

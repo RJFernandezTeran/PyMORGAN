@@ -83,7 +83,7 @@ class CrossPeakGeneratorDialog(QDialog):
         layout.addLayout(form_layout)
 
         # Mechanism Selection
-        grp_mech = QGroupBox("Cross-Peak Type & Anharmonicity Linking")
+        grp_mech = QGroupBox("Cross-Peak Type && Anharmonicity Linking")
         mech_layout = QVBoxLayout(grp_mech)
 
         self.rb_coupling = QRadioButton("Vibrational Coupling (Independent Cross-Anharm Δ_AB)")
@@ -216,7 +216,7 @@ class TwoDGaussianFitDialog(QDialog):
         self.btn_fit_to_p0.clicked.connect(self._use_fit_as_initial)
         peaks_layout.addWidget(self.btn_fit_to_p0)
 
-        self.tab_widget.addTab(self.tab_peaks, "Peaks & Modes")
+        self.tab_widget.addTab(self.tab_peaks, "Peaks && Modes")
 
         # ==========================================
         # Tab 2: Fitting Options & Bounds
@@ -336,7 +336,7 @@ class TwoDGaussianFitDialog(QDialog):
         options_layout.addWidget(bounds_group)
         options_layout.addStretch()
 
-        self.tab_widget.addTab(self.tab_options, "Fitting Options & Bounds")
+        self.tab_widget.addTab(self.tab_options, "Fitting Options && Bounds")
 
         controls_layout.addWidget(self.tab_widget)
 
@@ -449,7 +449,7 @@ class TwoDGaussianFitDialog(QDialog):
 
     def _on_add_peak_toggled(self, checked):
         if checked:
-            self.btn_add_peak.setText("Click GSB & Drag to ESA...")
+            self.btn_add_peak.setText("Click GSB && Drag to ESA...")
         else:
             self.btn_add_peak.setText("Add Peak (Click Plot)")
 

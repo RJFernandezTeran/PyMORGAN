@@ -9,6 +9,7 @@ standalone GUIs, and suppresses command-line console windows.
 from __future__ import annotations
 
 import argparse
+import html
 import importlib.metadata
 import importlib.util
 import os
@@ -506,7 +507,10 @@ class SuiteLauncherDialog(QDialog):
         # Bullet points
         bullets_html = (
             "<ul style='margin: 0px; padding-left: 16px; line-height: 140%;'>"
-            + "".join(f"<li style='margin-bottom: 4px; color: #334155;'>{b}</li>" for b in bullets)
+            + "".join(
+                f"<li style='margin-bottom: 4px; color: #334155;'>{html.escape(b)}</li>"
+                for b in bullets
+            )
             + "</ul>"
         )
         lbl_desc = QLabel(bullets_html)

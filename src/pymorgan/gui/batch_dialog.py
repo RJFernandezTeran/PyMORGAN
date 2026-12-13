@@ -207,7 +207,7 @@ class BatchProcessDialog(QDialog):
         root.addWidget(rec_grp, 1)
 
         # --- 3. Output & Options Group ---
-        out_grp = QGroupBox("3. Output & Execution Options")
+        out_grp = QGroupBox("3. Output && Execution Options")
         out_grid = QGridLayout(out_grp)
 
         out_grid.addWidget(QLabel("Output folder:"), 0, 0)

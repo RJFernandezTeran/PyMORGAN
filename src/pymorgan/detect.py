@@ -106,16 +106,49 @@ def _is_two_col_xy_text(path: Path) -> bool:
     return False
 
 
+def _read_nonempty_lines(path: Path, count: int = 2) -> list[str]:
+    """Read up to ``count`` non-empty, non-comment lines with BOM handling."""
+    raw = path.read_bytes()
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        text = raw.decode("utf-16", errors="ignore")
+    else:
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("latin-1", errors="ignore")
+    out: list[str] = []
+    for ln in text.replace("\ufeff", "").splitlines():
+        s = ln.strip()
+        if not s or s.startswith("#"):
+            continue
+        out.append(s)
+        if len(out) >= count:
+            break
+    return out
+
+
 def _is_pdat_file(path: Path) -> bool:
     if path.suffix.lower() != ".pdat" or not path.is_file():
         return False
     try:
-        with open(path, encoding="utf-8", errors="ignore") as fh:
-            line1 = fh.readline().strip()
-            line2 = fh.readline().strip()
-        if "*" not in line1:
+        lines = _read_nonempty_lines(path, count=2)
+        if len(lines) < 2:
             return False
-        parts = [float(x) for x in line2.split(",") if x.strip()]
+        hdr = lines[0].rstrip(",;\t ").strip("\"'").strip()
+        if "*" not in hdr:
+            return False
+        hdr_parts = [tok.strip().strip("\"'").strip() for tok in hdr.split("*")]
+        if len(hdr_parts) not in (2, 3) or not all(hdr_parts):
+            return False
+        try:
+            float(hdr_parts[0])
+            return False
+        except ValueError:
+            pass
+        row_toks = [x.strip() for x in lines[1].replace(";", ",").replace("\t", ",").split(",") if x.strip()]
+        if len(row_toks) < 2:
+            row_toks = lines[1].split()
+        parts = [float(x) for x in row_toks]
         return len(parts) >= 2
     except Exception:
         return False
@@ -125,11 +158,13 @@ def _is_p2dat_file(path: Path) -> bool:
     if path.suffix.lower() != ".p2dat" or not path.is_file():
         return False
     try:
-        with open(path, encoding="utf-8", errors="ignore") as fh:
-            line1 = fh.readline().strip()
-            line2 = fh.readline().strip()
-        row1 = [float(x) for x in line1.split(",") if x.strip()]
-        row2 = [float(x) for x in line2.split(",") if x.strip()]
+        lines = _read_nonempty_lines(path, count=2)
+        if len(lines) < 2:
+            return False
+        row1_toks = [x.strip() for x in lines[0].replace(";", ",").replace("\t", ",").split(",") if x.strip()]
+        row2_toks = [x.strip() for x in lines[1].replace(";", ",").replace("\t", ",").split(",") if x.strip()]
+        row1 = [float(x) for x in row1_toks]
+        row2 = [float(x) for x in row2_toks]
         return len(row1) >= 3 and len(row2) >= 3 and abs(row1[0]) < 1e-6 and abs(row1[1]) < 1e-6
     except Exception:
         return False

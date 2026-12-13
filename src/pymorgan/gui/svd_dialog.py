@@ -117,7 +117,7 @@ class SVDDialog(QDialog):
     def _build_controls(self):
         """Construct the sidebar controls."""
         # --- Header ---
-        hdr = QLabel("<b>SVD Analysis & Truncation</b>")
+        hdr = QLabel("<b>SVD Analysis &amp; Truncation</b>")
         hdr.setStyleSheet("font-size: 13pt; margin-bottom: 2px;")
         self.ctrl_layout.addWidget(hdr)
 
@@ -127,7 +127,7 @@ class SVDDialog(QDialog):
         self.ctrl_layout.addWidget(desc)
 
         # --- Group 1: Data Channel & Array ---
-        grp_data = QGroupBox("Data Channel & Signal Array")
+        grp_data = QGroupBox("Data Channel && Signal Array")
         vbox_data = QVBoxLayout(grp_data)
 
         # Detector selection
@@ -158,7 +158,7 @@ class SVDDialog(QDialog):
         self.ctrl_layout.addWidget(grp_data)
 
         # --- Group 2: Window Limits & Centering ---
-        grp_lim = QGroupBox("Window Limits & Centering")
+        grp_lim = QGroupBox("Window Limits && Centering")
         vbox_lim = QVBoxLayout(grp_lim)
 
         t_min_data = float(np.min(self.dataset.delays))
@@ -305,7 +305,7 @@ class SVDDialog(QDialog):
         self.ctrl_layout.addWidget(grp_scales)
 
         # --- Group 5: Actions ---
-        grp_actions = QGroupBox("Actions & Export")
+        grp_actions = QGroupBox("Actions && Export")
         vbox_act = QVBoxLayout(grp_actions)
 
         self.btn_apply_dataset = QPushButton("Apply Recomposed to Workspace")

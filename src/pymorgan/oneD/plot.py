@@ -137,6 +137,15 @@ def _resolve_x_axis(X, Units, settings, *, x_axis_unit=None, secondary_axis=None
         XUnits = {"lbl": "Pixel index", "ltx": "", "wn_scaled": False}
         return xplot, XUnits, None, lambda v: np.asarray(v, dtype=float)
 
+    if hlp.is_photoelectron_energy(Units):
+        xplot = np.asarray(X, dtype=float)
+        XUnits = {
+            "lbl": str(Units.get("unitsL_lbl") or "Energy"),
+            "ltx": str(Units.get("unitsL_ltx") or "eV"),
+            "wn_scaled": False,
+        }
+        return xplot, XUnits, None, lambda v: np.asarray(v, dtype=float)
+
     xu = x_axis_unit if x_axis_unit is not None else settings.x_axis_unit.value
     sec_on = secondary_axis if secondary_axis is not None else settings.secondary_axis
     native = hlp.native_x_unit(Units)
@@ -1016,7 +1025,12 @@ def plot_surface(
 
     if Asinh:
         Zavg_C = np.arcsinh(Zavg_C)
-        Units["unitsZ_lbl"] = r"arcsinh (%s/%s)" % (Units["unitsZ_lbl"], Units["unitsZ_ltx"])
+        z_ltx = Units.get("unitsZ_ltx", "")
+        Units["unitsZ_lbl"] = (
+            r"arcsinh (%s/%s)" % (Units["unitsZ_lbl"], z_ltx)
+            if z_ltx
+            else r"arcsinh (%s)" % (Units["unitsZ_lbl"],)
+        )
 
     Zmax = np.max(np.abs(Zavg_C))
     Zmin = -Zmax
@@ -1068,15 +1082,17 @@ def plot_surface(
     )
     YUnits = {"lbl": "Delay", "ltx": Units["unitsT_ltx"]}
     hlp.setXYlabels(where, labelStyle, XUnits, YUnits, setXLabel=show_xlabel, setYLabel=show_ylabel)
-    where.set_zlabel(r"$\Delta$A", fontweight="bold")
+    where.set_zlabel(Units["unitsZ_lbl"], fontweight="bold")
 
     where.view_init(elev=elev, azim=azim)
 
     if show_colorbar:
         cbar = pFig.colorbar(surf, ax=where, shrink=0.6, pad=0.1, aspect=15)
         if show_colorbar_label:
+            zstyle = _z_label_style(labelStyle, Units)
             cbar.set_label(
-                r"%s (%s)" % (Units["unitsZ_lbl"], Units["unitsZ_ltx"]), fontweight="bold"
+                hlp.fmtZlabel(zstyle, Units["unitsZ_lbl"], Units["unitsZ_ltx"], twoLines=False),
+                fontweight="bold",
             )
 
     return where
@@ -1903,16 +1919,20 @@ def _resolve_kinetics_cuts(
         X_l, Units, settings, x_axis_unit=x_axis_unit, secondary_axis=False
     )
     uncal = hlp.is_uncalibrated_probe(Units)
+    xps = hlp.is_photoelectron_energy(Units)
     if uncal:
         native_unit = "px"
         display_unit = "px"
+    elif xps:
+        native_unit = "eV"
+        display_unit = "eV"
     else:
         native_unit = hlp.native_x_unit(Units)
         xu = x_axis_unit if x_axis_unit is not None else settings.x_axis_unit.value
         display_unit = hlp.resolve_x_unit(xu, native_unit)
 
     req = np.atleast_1d(np.asarray(plot_wavelengths, dtype=float))
-    if input_unit is not None and not uncal:
+    if input_unit is not None and not uncal and not xps:
         if input_unit == "display":
             src_u = display_unit
             if XUnits.get("wn_scaled"):
@@ -1924,7 +1944,7 @@ def _resolve_kinetics_cuts(
         sel_native = req
 
     _, Plt_ID = hlp.find_nearest(X_l, sel_native, unique=True)
-    probe_ltx = "px" if uncal else XUnits["ltx"]
+    probe_ltx = "px" if uncal else ("eV" if xps else XUnits["ltx"])
     wn_scaled = bool(XUnits.get("wn_scaled"))
     pos_labels: list[str] = []
     for idx in Plt_ID:

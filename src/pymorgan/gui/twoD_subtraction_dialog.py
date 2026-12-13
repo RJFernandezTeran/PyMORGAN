@@ -49,7 +49,7 @@ class TwoDSubtractionDialog(QDialog):
 
         # Left panel: controls
         controls_layout = QVBoxLayout()
-        controls_group = QGroupBox("Reference Dataset & Controls")
+        controls_group = QGroupBox("Reference Dataset && Controls")
         group_layout = QVBoxLayout(controls_group)
 
         # File loading

@@ -212,23 +212,135 @@ def describe_dataset(name: str, folder: str | PathLike) -> dict | None:
 # --------------------------------------------------------------------------- #
 #                                  Readers                                     #
 # --------------------------------------------------------------------------- #
+def _decode_text_file(path: Path) -> str:
+    """Decode a text data file, stripping UTF-8/UTF-16 BOMs and falling back to Latin-1."""
+    raw = path.read_bytes()
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("latin-1")
+
+
+def _split_pdat_row(line: str, sep_hint: str | None = None) -> list[str]:
+    """Split a PDAT row on comma/semicolon/tab or whitespace and trim empty trailing fields."""
+    stripped = line.strip()
+    if not stripped:
+        return []
+    if sep_hint is not None:
+        fields = [tok.strip().strip("\"'") for tok in stripped.split(sep_hint)]
+    elif "," in stripped:
+        fields = [tok.strip().strip("\"'") for tok in stripped.split(",")]
+    elif ";" in stripped:
+        fields = [tok.strip().strip("\"'") for tok in stripped.split(";")]
+    elif "\t" in stripped:
+        fields = [tok.strip().strip("\"'") for tok in stripped.split("\t")]
+    else:
+        fields = [tok.strip("\"'") for tok in stripped.split()]
+    while fields and fields[-1] == "":
+        fields.pop()
+    return fields
+
+
+def _is_unit_header(header_line: str) -> tuple[str, str, str | None] | None:
+    """Return ``(time_unit, probe_unit, signal_unit)`` for a 2- or 3-unit PDAT header."""
+    cleaned = header_line.strip().rstrip(",;\t ").strip("\"'").strip()
+    if "*" not in cleaned:
+        return None
+    parts = [tok.strip().strip("\"'").strip() for tok in cleaned.split("*")]
+    if len(parts) not in (2, 3) or not all(parts):
+        return None
+    u_t = parts[0]
+    u_l = parts[1]
+    u_z = parts[2] if len(parts) == 3 else None
+    try:
+        float(u_t)
+        return None  # numeric expression rather than a unit string
+    except ValueError:
+        return u_t, u_l, u_z
+
+
+def _parse_pdat_content(
+    text: str,
+    *,
+    require_unit_header: bool,
+    source: str,
+) -> tuple[tuple[str, str, str | None] | None, np.ndarray]:
+    """Parse PDAT/PDATN text into optional ``(unitsT, unitsL, unitsZ)`` and a 2-D float array."""
+    cleaned = text.replace("\ufeff", "").replace("\u200b", "").replace("\u200c", "").replace("\u200d", "")
+    lines = [ln for ln in cleaned.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+    if not lines:
+        raise ValueError(f"Empty PDAT file: {source}")
+
+    unit_tuple = _is_unit_header(lines[0])
+    if unit_tuple is not None:
+        data_lines = lines[1:]
+    elif require_unit_header:
+        raise ValueError(
+            f"Invalid PDAT unit header in {source!r}: expected '<time_unit>*<probe_unit>' "
+            f"or '<time_unit>*<probe_unit>*<signal_unit>', got {lines[0]!r}"
+        )
+    else:
+        data_lines = lines
+
+    if len(data_lines) < 2:
+        raise ValueError(f"PDAT file {source!r} must contain at least a probe row and one delay row")
+
+    sample = "\n".join(data_lines[: min(5, len(data_lines))])
+    if "," in sample:
+        sep_hint: str | None = ","
+    elif ";" in sample:
+        sep_hint = ";"
+    elif "\t" in sample:
+        sep_hint = "\t"
+    else:
+        sep_hint = None
+
+    rows: list[list[float]] = []
+    expected_cols: int | None = None
+    for row_idx, ln in enumerate(data_lines, start=1):
+        tokens = _split_pdat_row(ln, sep_hint=sep_hint)
+        if not tokens:
+            continue
+        try:
+            vals = [float(tok) for tok in tokens]
+        except ValueError as exc:
+            raise ValueError(f"Non-numeric entry in {source!r} at data row {row_idx}: {exc}") from exc
+        if expected_cols is None:
+            expected_cols = len(vals)
+            if expected_cols < 2:
+                raise ValueError(f"PDAT file {source!r} must have at least 2 columns (got {expected_cols})")
+        elif len(vals) != expected_cols:
+            raise ValueError(
+                f"Ragged row in {source!r} at data row {row_idx}: expected {expected_cols} columns, got {len(vals)}"
+            )
+        rows.append(vals)
+
+    if len(rows) < 2:
+        raise ValueError(f"PDAT file {source!r} must contain at least a probe row and one delay row")
+
+    return unit_tuple, np.asarray(rows, dtype=float)
+
+
 @register_loader("PDAT")
 def read_PDAT(datafilename: str) -> LoaderResult:
-    """Read a PyMORGAN ``.pdat`` file (averaged data already in mOD).
+    """Read a PyMORGAN ``.pdat`` file.
 
-    The first line holds the time and probe units separated by ``*``; the first
-    data row is the probe axis (leading 0), and every later row is a delay
-    followed by the signal at each probe coordinate.
+    The first line holds two or three axis units separated by ``*``
+    (``<time>*<probe>`` or ``<time>*<probe>*<signal>``); the first data row is
+    the probe axis (leading 0), and every later row is a delay followed by the
+    signal at each probe coordinate.
     """
-    import pandas as pd
-
-    data = np.array(pd.read_csv(datafilename, skiprows=1, header=None))
-    with open(datafilename) as f:
-        units = f.readline().rstrip().split("*")
-
-    unitsT = units[0]  # time units
-    unitsL = units[1]  # probe-axis units
-    unitsZ = "x1E3"
+    src_path = Path(datafilename)
+    unit_tuple, data = _parse_pdat_content(
+        _decode_text_file(src_path),
+        require_unit_header=True,
+        source=str(src_path),
+    )
+    assert unit_tuple is not None
+    unitsT, unitsL, unitsZ_hdr = unit_tuple
+    unitsZ = unitsZ_hdr if unitsZ_hdr is not None else "x1E3"
 
     delays = data[1:, 0]
     probe = data[0, 1:]
@@ -242,11 +354,21 @@ def read_PDAT(datafilename: str) -> LoaderResult:
     Zss_R = np.nan * np.zeros_like(Zavg_R[..., np.newaxis])
 
     # Optional sibling ".pdatn" holding the per-point standard deviations in the
-    # identical PDAT layout (probe-axis header row, delay-led data rows). When
-    # present it supplies the noise; otherwise the standard deviation is unknown.
-    nfile = Path(datafilename).with_suffix(".pdatn")
+    # identical PDAT layout (with or without a unit header line). When present
+    # it supplies the noise; otherwise the standard deviation is unknown.
+    nfile = src_path.with_suffix(".pdatn")
     if nfile.exists():
-        ndata = np.array(pd.read_csv(nfile, skiprows=1, header=None))
+        _, ndata = _parse_pdat_content(
+            _decode_text_file(nfile),
+            require_unit_header=False,
+            source=str(nfile),
+        )
+        expected_shape = (delays.size, probe.size)
+        got_shape = ndata[1:, 1:].shape
+        if got_shape != expected_shape:
+            raise ValueError(
+                f"Noise file {nfile.name!r} has data shape {got_shape}, expected {expected_shape}"
+            )
         Zstdv = ndata[1:, 1:][..., np.newaxis]
     else:
         Zstdv = np.zeros_like(Zavg_R)
@@ -264,9 +386,10 @@ def write_pdat(
     *,
     time_unit: str = "ps",
     probe_unit: str = "cm^{-1}",
+    signal_unit: str | None = None,
     noise: np.ndarray | None = None,
 ) -> Path:
-    """Write a 1-D transient absorption slice to a PyMORGAN ``.pdat`` (and optional ``.pdatn``) file.
+    """Write a 1-D transient spectroscopy slice to a PyMORGAN ``.pdat`` (and optional ``.pdatn``) file.
 
     Parameters
     ----------
@@ -279,9 +402,11 @@ def write_pdat(
     z_data : ndarray, shape [Ndelays x Npixels]
         Signal data matrix.
     time_unit : str, default "ps"
-        Delay timescale unit string (e.g. "ps", "ns", "fs").
+        Delay timescale unit string (e.g. "ps", "ns", "fs", "s").
     probe_unit : str, default "cm^{-1}"
-        Probe spectral unit string (e.g. "cm^{-1}", "nm", "eV").
+        Probe spectral unit string (e.g. "cm^{-1}", "nm", "eV", "eV_bind_O1s").
+    signal_unit : str, optional
+        Optional 3rd signal unit token (e.g. "deltaI") appended as ``*<signal_unit>``.
     noise : ndarray, optional
         Standard deviation / noise matrix [Ndelays x Npixels]. If supplied, writes a sibling ``.pdatn`` file.
 
@@ -301,7 +426,7 @@ def write_pdat(
     if z_mat.ndim == 3 and z_mat.shape[2] == 1:
         z_mat = z_mat[:, :, 0]
 
-    header_line = f"{time_unit}*{probe_unit}"
+    header_line = f"{time_unit}*{probe_unit}*{signal_unit}" if signal_unit else f"{time_unit}*{probe_unit}"
     table = np.empty((z_mat.shape[0] + 1, z_mat.shape[1] + 1), dtype=float)
     table[0, 0] = 0.0
     table[0, 1:] = probe_arr
@@ -352,17 +477,26 @@ def export_pdat(
     delays = np.asarray(dataset.delays, dtype=float)
     noise_arr = dataset.noise_array() if write_noise else None
 
+    l_tok = str(dataset.units.get("L", "")).strip()
     lbl = dataset.units.get("unitsL_lbl", "")
-    if lbl == "Wavenumber":
-        probe_unit = "cm^{-1}"
+    if l_tok.lower().startswith(("ev_bind", "ev_kin")):
+        probe_unit = l_tok
+    elif lbl == "Wavenumber":
+        probe_unit = "in^{-1}" if l_tok == "in-1" else "cm^{-1}"
     elif lbl == "Wavelength":
         probe_unit = "nm"
     elif lbl == "Energy":
         probe_unit = "eV"
+    elif lbl == "Frequency":
+        probe_unit = "THz"
     else:
         probe_unit = dataset.units.get("unitsL_ltx", "nm").replace("$", "")
 
-    time_unit = dataset.units.get("unitsT_ltx", "ps").replace("$", "")
+    t_tok = dataset.units.get("T") or dataset.units.get("unitsT_ltx", "ps")
+    time_unit = "us" if t_tok in ("us", r"$\mu$s") else str(t_tok).replace("$", "")
+
+    z_tok = str(dataset.units.get("Z") or dataset.units.get("unitsZ") or "").strip()
+    signal_unit = z_tok if z_tok not in ("", "x1E3", "mOD") else None
 
     z_all = np.asarray(dataset.Z if use_corrected else dataset.Zavg_R, dtype=float)
     n_det = dataset.n_detectors
@@ -400,6 +534,7 @@ def export_pdat(
             z_d,
             time_unit=time_unit,
             probe_unit=probe_unit,
+            signal_unit=signal_unit,
             noise=noise_d,
         )
         exported.append(written)
@@ -5226,7 +5361,7 @@ def parse_ufs(file_path: Path | str) -> tuple[np.ndarray, np.ndarray, np.ndarray
         units_L = "nm"
 
     tu_low = (time_unit or "ps").strip().lower()
-    if tu_low in ("fs", "ps", "ns", "us"):
+    if tu_low in ("fs", "ps", "ns", "us", "ms", "s"):
         units_T = tu_low
     else:
         units_T = "ps"

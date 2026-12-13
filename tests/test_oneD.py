@@ -578,6 +578,65 @@ def test_write_pdat_and_to_pdat(tmp_path, dataset):
     assert direct_pdat.is_file()
 
 
+def test_read_pdat_hardened_bom_excel_and_delimiters(tmp_path):
+    """PDAT reader handles UTF-8 BOM, Excel trailing delimiters, comments, and .pdatn noise."""
+    from pathlib import Path
+
+    bom_pdat = tmp_path / "bom.pdat"
+    bom_pdat.write_bytes(
+        b"\xef\xbb\xbfps*cm^{-1}\n"
+        b"0,1900,1910,1920\n"
+        b"1.0,0.1,-0.2,0.3\n"
+        b"10.0,0.05,-0.1,0.15\n"
+    )
+    ds_bom = pm.load_1D(bom_pdat)
+    assert ds_bom.units["T"] == "ps"
+    assert ds_bom.units["unitsT_ltx"] == "ps"
+    assert ds_bom.units["L"] == "cm-1"
+    assert ds_bom.Zavg_R.shape == (2, 3, 1)
+
+    excel_pdat = tmp_path / "excel.pdat"
+    excel_pdat.write_text(
+        "# comment line\n"
+        '"ns*cm^-1",,,\n'
+        "\n"
+        "0,1900,1910,1920,\n"
+        "0.5,1.0,-1.0,0.5,\n"
+        "5.0,0.5,-0.5,0.25,\n",
+        encoding="utf-8-sig",
+    )
+    (tmp_path / "excel.pdatn").write_text(
+        "0,1900,1910,1920\n0.5,0.01,0.02,0.03\n5.0,0.01,0.02,0.03\n",
+        encoding="utf-8",
+    )
+    ds_ex = pm.load_1D(excel_pdat)
+    assert ds_ex.units["T"] == "ns"
+    assert ds_ex.units["L"] == "cm-1"
+    assert ds_ex.noise_array() is not None
+    assert np.allclose(ds_ex.noise_array()[:, :, 0], [[0.01, 0.02, 0.03], [0.01, 0.02, 0.03]])
+
+    semi_pdat = tmp_path / "semi.pdat"
+    semi_pdat.write_text(
+        "us*nm\n0;500;510\n1.0;0.2;-0.1\n2.0;0.1;-0.05\n",
+        encoding="utf-8",
+    )
+    ds_semi = pm.load_1D(semi_pdat)
+    assert ds_semi.units["unitsT_ltx"] == r"$\mu$s"
+    assert ds_semi.units["L"] == "nm"
+    assert np.allclose(ds_semi.probe, [500.0, 510.0])
+
+    bad_pdat = tmp_path / "bad.pdat"
+    bad_pdat.write_text("not_a_header\n0,1,2\n1,2,3\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="unit header"):
+        pm.load_1D(bad_pdat, data_type="PDAT")
+
+    fig2 = Path(r"C:\Users\ricar\switchdrive\Ambizione UniGE\Scripts\testData\LDAtest\Fig2-d1.pdat")
+    if fig2.is_file():
+        ds_fig2 = pm.load_1D(fig2)
+        assert ds_fig2.units["T"] == "ps"
+        assert ds_fig2.units["unitsT_ltx"] == "ps"
+
+
 def test_to_dataframe(dataset):
     df_tidy = dataset.to_dataframe(format="tidy")
     assert "delay" in df_tidy.columns
@@ -1271,5 +1330,67 @@ def test_dataset_recalc_average_single_scans(dataset):
     dataset.recalc_average([0, 2], noise_weighted=False)
     assert dataset.nscans == 2
     assert np.allclose(dataset.Zavg_R[:, :, 0], 15.0)
+
+
+def test_pdat_two_and_three_unit_headers_trxps_and_seconds(tmp_path):
+    # 3-unit trXPS header: ps*ev_bind_O1s*deltaI
+    p1 = tmp_path / "trxps_o1s.pdat"
+    p1.write_text(
+        "ps*ev_bind_O1s*deltaI\n"
+        "0,528.0,530.5,533.0\n"
+        "-1.0,0.01,-0.02,0.0\n"
+        "2.0,0.45,-0.80,0.12\n",
+        encoding="utf-8",
+    )
+    m1 = pm.detect_format(p1)
+    assert m1.dimension == "1D" and m1.data_type == "PDAT"
+    ds1 = pm.load_1D(p1)
+    assert ds1.units["unitsL_lbl"] == "O 1s binding energy"
+    assert ds1.units["unitsL_ltx"] == "eV"
+    assert ds1.units["unitsT_ltx"] == "ps"
+    assert ds1.units["unitsZ"] == "deltaI"
+    assert ds1.units["unitsZ_lbl"] == r"$\Delta$I"
+    assert ds1.units["unitsZ_ltx"] == ""
+
+    # Round-trip export preserves 3-unit header for deltaI/trXPS
+    rt1 = tmp_path / "trxps_o1s_rt.pdat"
+    pm.export_pdat(ds1, rt1)
+    assert rt1.read_text(encoding="utf-8").splitlines()[0] == "ps*eV_bind_O1s*deltaI"
+    ds1_rt = pm.load_1D(rt1)
+    assert ds1_rt.units["unitsL_lbl"] == "O 1s binding energy"
+    assert ds1_rt.units["unitsZ"] == "deltaI"
+
+    # 3-unit trXPS kinetic energy + raw seconds: s*eV_kin_N1s*deltaI
+    p2 = tmp_path / "trxps_n1s_sec.pdat"
+    p2.write_text(
+        "s*eV_kin_N1s*deltaI\n"
+        "0,398.0,401.0\n"
+        "0.05,1.2,-0.5\n"
+        "2.5,0.3,-0.1\n",
+        encoding="utf-8",
+    )
+    ds2 = pm.load_1D(p2)
+    assert ds2.units["unitsT_ltx"] == "s"
+    assert ds2.units["unitsL_lbl"] == "N 1s kinetic energy"
+    assert ds2.units["unitsZ"] == "deltaI"
+    rt2 = tmp_path / "trxps_n1s_sec_rt.pdat"
+    pm.export_pdat(ds2, rt2)
+    assert rt2.read_text(encoding="utf-8").splitlines()[0] == "s*eV_kin_N1s*deltaI"
+
+    # Standard 2-unit TA PDAT continues to export with 2-unit header
+    p_ta = tmp_path / "ta_std.pdat"
+    p_ta.write_text("ps*nm\n0,500,600\n1.0,2.0,-1.0\n", encoding="utf-8")
+    ds_ta = pm.load_1D(p_ta)
+    assert ds_ta.units["unitsZ"] == "x1E3"
+    rt_ta = tmp_path / "ta_std_rt.pdat"
+    pm.export_pdat(ds_ta, rt_ta)
+    assert rt_ta.read_text(encoding="utf-8").splitlines()[0] == "ps*nm"
+
+    # 4-unit header must be rejected
+    p_bad = tmp_path / "bad_4units.pdat"
+    p_bad.write_text("ps*nm*mOD*extra\n0,500,600\n1.0,2.0,-1.0\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Invalid PDAT unit header"):
+        pm.load_1D(p_bad, data_type="PDAT")
+
 
 
