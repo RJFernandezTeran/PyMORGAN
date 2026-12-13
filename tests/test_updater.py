@@ -166,3 +166,125 @@ def test_background_check_skipped_in_headless_pytest_unless_forced(qapp):
             assert not hasattr(win, "_bg_update_worker")
     finally:
         win.close()
+
+
+def test_bleeding_edge_sync_complete_dialog_light_and_dark(qapp, monkeypatch):
+    from PyQt6.QtWidgets import QDialog, QLabel
+
+    from pymorgan.gui.updater import BleedingEdgeSyncCompleteDialog
+
+    for dark in (False, True):
+        monkeypatch.setattr("pymorgan.gui.updater._is_dark_mode", lambda d=dark: d)
+        dlg = BleedingEdgeSyncCompleteDialog(
+            app_name="PyMORGAN",
+            pymorgan_version="1.261213.1",
+            pyrate_version="1.261213.2",
+            commit="abc1234",
+        )
+        try:
+            assert dlg.windowTitle() == "Bleeding-Edge Sync Complete"
+            labels = {lbl.objectName(): lbl.text() for lbl in dlg.findChildren(QLabel)}
+            all_texts = [lbl.text() for lbl in dlg.findChildren(QLabel)]
+            assert labels["lblSyncTitle"] == "Bleeding-Edge Sync Complete"
+            assert "abc1234" in labels["lblSyncSubtitle"]
+            assert "PyMORGAN" in all_texts
+            assert "PyRATE-TA" in all_texts
+            assert "v1.261213.1" in all_texts
+            assert "v1.261213.2" in all_texts
+            assert "Restart PyMORGAN now" in labels["lblRestartPrompt"]
+            assert dlg.btn_restart.isDefault() is True
+
+            dlg.btn_restart.click()
+            assert dlg.result() == QDialog.DialogCode.Accepted
+
+            dlg2 = BleedingEdgeSyncCompleteDialog(
+                app_name="PyMORGAN Suite",
+                pymorgan_version="1.261213.1",
+                pyrate_version="1.261213.2",
+            )
+            try:
+                labels2 = {lbl.objectName(): lbl.text() for lbl in dlg2.findChildren(QLabel)}
+                assert "main branch" in labels2["lblSyncSubtitle"]
+                dlg2.btn_later.click()
+                assert dlg2.result() == QDialog.DialogCode.Rejected
+            finally:
+                dlg2.close()
+        finally:
+            dlg.close()
+
+
+def test_update_dialog_on_sync_finished_uses_custom_dialog(qapp, monkeypatch):
+    from PyQt6.QtWidgets import QDialog
+
+    from pymorgan.gui.updater import UpdateDialog, UpdateInfo
+
+    info = UpdateInfo(
+        is_update_available=True,
+        current_version="1.261201.1",
+        latest_version="1.261213.1",
+        release_name="v1.261201.1",
+        release_notes="",
+        html_url="https://github.com/RJFernandezTeran/PyMORGAN",
+        published_at="2026-12-01",
+        bleeding_edge_version="1.261213.1",
+        bleeding_edge_commit="def5678",
+    )
+    dlg = UpdateDialog(info, "PyMORGAN")
+    try:
+        # Path 1: User clicks Later (Rejected) -> accepts UpdateDialog without restarting
+        with (
+            patch("pymorgan.gui.updater.BleedingEdgeSyncCompleteDialog") as mock_sync_dlg,
+            patch("pymorgan.gui.updater.subprocess.Popen") as mock_popen,
+            patch("pymorgan.gui.updater.QCoreApplication.quit") as mock_quit,
+        ):
+            mock_sync_dlg.return_value.exec.return_value = QDialog.DialogCode.Rejected
+            dlg._on_sync_finished("1.261213.1", "1.261213.2")
+            mock_sync_dlg.assert_called_once_with(
+                app_name="PyMORGAN",
+                pymorgan_version="1.261213.1",
+                pyrate_version="1.261213.2",
+                commit="def5678",
+                parent=dlg,
+            )
+            mock_popen.assert_not_called()
+            mock_quit.assert_not_called()
+            assert dlg.result() == QDialog.DialogCode.Accepted
+
+        # Path 2: User clicks Restart Now (Accepted) -> spawns new process and quits
+        with (
+            patch("pymorgan.gui.updater.BleedingEdgeSyncCompleteDialog") as mock_sync_dlg,
+            patch("pymorgan.gui.updater.subprocess.Popen") as mock_popen,
+            patch("pymorgan.gui.updater.QCoreApplication.quit") as mock_quit,
+        ):
+            mock_sync_dlg.return_value.exec.return_value = QDialog.DialogCode.Accepted
+            dlg._on_sync_finished("1.261213.1", "1.261213.2")
+            mock_popen.assert_called_once()
+            mock_quit.assert_called_once()
+    finally:
+        dlg.close()
+
+
+def test_style_message_box_separates_icon_and_text_labels(qapp, monkeypatch):
+    from PyQt6.QtWidgets import QMessageBox
+
+    from pymorgan.gui.updater import _create_message_box
+
+    for dark in (False, True):
+        monkeypatch.setattr("pymorgan.gui.updater._is_dark_mode", lambda d=dark: d)
+        mb = _create_message_box(
+            None,
+            icon=QMessageBox.Icon.Information,
+            title="Test",
+            text="Hello world",
+            buttons=QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            default_button=QMessageBox.StandardButton.Yes,
+        )
+        try:
+            qss = mb.styleSheet()
+            assert "QMessageBox QLabel {" not in qss
+            assert "QLabel#qt_msgboxex_icon_label" in qss
+            assert "QLabel#qt_msgbox_label" in qss
+            assert "QPushButton:default" in qss
+        finally:
+            mb.close()
+

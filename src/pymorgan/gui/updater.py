@@ -924,6 +924,366 @@ class DownloadWorker(QThread):
             self.failed.emit(str(exc))
 
 
+class BleedingEdgeSyncCompleteDialog(QDialog):
+    """Theme-aware confirmation dialog shown after a successful bleeding-edge sync."""
+
+    def __init__(
+        self,
+        app_name: str,
+        pymorgan_version: str,
+        pyrate_version: str,
+        commit: str = "",
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.setObjectName("BleedingEdgeSyncCompleteDialog")
+        self.app_name = app_name
+        self.pymorgan_version = pymorgan_version
+        self.pyrate_version = pyrate_version
+        self.commit = commit
+        self._dark = _is_dark_mode()
+
+        self.setWindowTitle("Bleeding-Edge Sync Complete")
+        self.setModal(True)
+        self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
+
+        self._apply_theme_stylesheet()
+        self._setup_ui()
+
+        self.setFixedWidth(460)
+        self.adjustSize()
+        self.setFixedHeight(self.sizeHint().height())
+
+    def _apply_theme_stylesheet(self) -> None:
+        if self._dark:
+            self.setStyleSheet("""
+                QDialog#BleedingEdgeSyncCompleteDialog {
+                    background-color: #181c24;
+                    color: #f1f5f9;
+                    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QFrame#syncHeaderBox {
+                    background-color: #222834;
+                    border: 1px solid #0d9488;
+                    border-radius: 10px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblCheckBadge {
+                    background-color: #0f2e2b;
+                    color: #2dd4bf;
+                    border: 1.5px solid #2dd4bf;
+                    border-radius: 19px;
+                    font-size: 18px;
+                    font-weight: bold;
+                    padding: 0px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblSyncTitle {
+                    color: #34d399;
+                    font-size: 15px;
+                    font-weight: bold;
+                    background: transparent;
+                    border: none;
+                    padding: 0px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblSyncSubtitle {
+                    color: #94a3b8;
+                    font-size: 11.5px;
+                    font-weight: normal;
+                    background: transparent;
+                    border: none;
+                    padding: 0px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QFrame#syncVersionsCard {
+                    background-color: #12161d;
+                    border: 1px solid #334155;
+                    border-radius: 8px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblSectionHeader {
+                    color: #94a3b8;
+                    font-size: 10px;
+                    font-weight: bold;
+                    letter-spacing: 0.8px;
+                    background: transparent;
+                    border: none;
+                    padding: 0px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QFrame#syncDivider {
+                    background-color: #263142;
+                    border: none;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblPkgName {
+                    color: #f1f5f9;
+                    font-size: 12.5px;
+                    font-weight: bold;
+                    background: transparent;
+                    border: none;
+                    padding: 0px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblVersionPill {
+                    background-color: #162c2b;
+                    color: #5eead4;
+                    border: 1px solid #0f766e;
+                    border-radius: 10px;
+                    padding: 2px 10px;
+                    font-family: Consolas, 'Courier New', monospace;
+                    font-size: 11.5px;
+                    font-weight: bold;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblRestartPrompt {
+                    color: #e2e8f0;
+                    font-size: 12.5px;
+                    font-weight: normal;
+                    background: transparent;
+                    border: none;
+                    padding: 2px 2px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QPushButton#btnLater {
+                    background-color: #222834;
+                    color: #e2e8f0;
+                    border: 1px solid #475569;
+                    border-radius: 6px;
+                    padding: 6px 16px;
+                    font-weight: bold;
+                    font-size: 12px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QPushButton#btnLater:hover {
+                    background-color: #334155;
+                    color: #ffffff;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QPushButton#btnRestartNow {
+                    background-color: #0d9488;
+                    color: #ffffff;
+                    border: 1px solid #2dd4bf;
+                    border-radius: 6px;
+                    padding: 6px 18px;
+                    font-weight: bold;
+                    font-size: 12px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QPushButton#btnRestartNow:hover {
+                    background-color: #0f766e;
+                    color: #ffffff;
+                }
+            """)
+        else:
+            self.setStyleSheet("""
+                QDialog#BleedingEdgeSyncCompleteDialog {
+                    background-color: #f8fafc;
+                    color: #0f172a;
+                    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QFrame#syncHeaderBox {
+                    background-color: #ffffff;
+                    border: 1px solid #5eead4;
+                    border-radius: 10px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblCheckBadge {
+                    background-color: #ccfbf1;
+                    color: #0f766e;
+                    border: 1.5px solid #0d9488;
+                    border-radius: 19px;
+                    font-size: 18px;
+                    font-weight: bold;
+                    padding: 0px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblSyncTitle {
+                    color: #0f766e;
+                    font-size: 15px;
+                    font-weight: bold;
+                    background: transparent;
+                    border: none;
+                    padding: 0px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblSyncSubtitle {
+                    color: #475569;
+                    font-size: 11.5px;
+                    font-weight: normal;
+                    background: transparent;
+                    border: none;
+                    padding: 0px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QFrame#syncVersionsCard {
+                    background-color: #ffffff;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 8px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblSectionHeader {
+                    color: #64748b;
+                    font-size: 10px;
+                    font-weight: bold;
+                    letter-spacing: 0.8px;
+                    background: transparent;
+                    border: none;
+                    padding: 0px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QFrame#syncDivider {
+                    background-color: #e2e8f0;
+                    border: none;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblPkgName {
+                    color: #0f172a;
+                    font-size: 12.5px;
+                    font-weight: bold;
+                    background: transparent;
+                    border: none;
+                    padding: 0px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblVersionPill {
+                    background-color: #f0fdfa;
+                    color: #0f766e;
+                    border: 1px solid #99f6e4;
+                    border-radius: 10px;
+                    padding: 2px 10px;
+                    font-family: Consolas, 'Courier New', monospace;
+                    font-size: 11.5px;
+                    font-weight: bold;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblRestartPrompt {
+                    color: #1e293b;
+                    font-size: 12.5px;
+                    font-weight: normal;
+                    background: transparent;
+                    border: none;
+                    padding: 2px 2px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QPushButton#btnLater {
+                    background-color: #ffffff;
+                    color: #1e293b;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 6px;
+                    padding: 6px 16px;
+                    font-weight: bold;
+                    font-size: 12px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QPushButton#btnLater:hover {
+                    background-color: #e2e8f0;
+                    color: #0f172a;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QPushButton#btnRestartNow {
+                    background-color: #0d9488;
+                    color: #ffffff;
+                    border: 1px solid #0f766e;
+                    border-radius: 6px;
+                    padding: 6px 18px;
+                    font-weight: bold;
+                    font-size: 12px;
+                }
+                QDialog#BleedingEdgeSyncCompleteDialog QPushButton#btnRestartNow:hover {
+                    background-color: #0f766e;
+                    color: #ffffff;
+                }
+            """)
+
+    def _setup_ui(self) -> None:
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 18, 20, 18)
+        layout.setSpacing(14)
+
+        # Header card
+        header = QFrame()
+        header.setObjectName("syncHeaderBox")
+        header_layout = QHBoxLayout(header)
+        header_layout.setContentsMargins(14, 12, 14, 12)
+        header_layout.setSpacing(12)
+
+        lbl_badge = QLabel("\u2713")
+        lbl_badge.setObjectName("lblCheckBadge")
+        lbl_badge.setFixedSize(38, 38)
+        lbl_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        header_layout.addWidget(lbl_badge, 0, Qt.AlignmentFlag.AlignVCenter)
+
+        title_col = QVBoxLayout()
+        title_col.setContentsMargins(0, 0, 0, 0)
+        title_col.setSpacing(2)
+
+        lbl_title = QLabel("Bleeding-Edge Sync Complete")
+        lbl_title.setObjectName("lblSyncTitle")
+        title_col.addWidget(lbl_title)
+
+        subtitle_text = (
+            f"Latest code synced from GitHub (main \u00b7 {self.commit})"
+            if self.commit
+            else "Latest code synced from GitHub (main branch)"
+        )
+        lbl_subtitle = QLabel(subtitle_text)
+        lbl_subtitle.setObjectName("lblSyncSubtitle")
+        lbl_subtitle.setWordWrap(True)
+        title_col.addWidget(lbl_subtitle)
+
+        header_layout.addLayout(title_col, 1)
+        layout.addWidget(header)
+
+        # Synced packages card
+        versions_card = QFrame()
+        versions_card.setObjectName("syncVersionsCard")
+        card_layout = QVBoxLayout(versions_card)
+        card_layout.setContentsMargins(14, 12, 14, 12)
+        card_layout.setSpacing(8)
+
+        lbl_section = QLabel("SYNCED PACKAGES")
+        lbl_section.setObjectName("lblSectionHeader")
+        card_layout.addWidget(lbl_section)
+
+        row_pm = QHBoxLayout()
+        row_pm.setContentsMargins(0, 0, 0, 0)
+        lbl_pm_name = QLabel("PyMORGAN")
+        lbl_pm_name.setObjectName("lblPkgName")
+        lbl_pm_ver = QLabel(f"v{normalize_version(self.pymorgan_version)}")
+        lbl_pm_ver.setObjectName("lblVersionPill")
+        row_pm.addWidget(lbl_pm_name)
+        row_pm.addStretch()
+        row_pm.addWidget(lbl_pm_ver)
+        card_layout.addLayout(row_pm)
+
+        divider = QFrame()
+        divider.setObjectName("syncDivider")
+        divider.setFixedHeight(1)
+        card_layout.addWidget(divider)
+
+        row_pr = QHBoxLayout()
+        row_pr.setContentsMargins(0, 0, 0, 0)
+        lbl_pr_name = QLabel("PyRATE-TA")
+        lbl_pr_name.setObjectName("lblPkgName")
+        lbl_pr_ver = QLabel(f"v{normalize_version(self.pyrate_version)}")
+        lbl_pr_ver.setObjectName("lblVersionPill")
+        row_pr.addWidget(lbl_pr_name)
+        row_pr.addStretch()
+        row_pr.addWidget(lbl_pr_ver)
+        card_layout.addLayout(row_pr)
+
+        layout.addWidget(versions_card)
+
+        # Restart prompt
+        lbl_prompt = QLabel(f"Restart {self.app_name} now to load the updated code?")
+        lbl_prompt.setObjectName("lblRestartPrompt")
+        lbl_prompt.setWordWrap(True)
+        layout.addWidget(lbl_prompt)
+
+        # Action buttons
+        btn_layout = QHBoxLayout()
+        btn_layout.setContentsMargins(0, 2, 0, 0)
+        btn_layout.setSpacing(10)
+        btn_layout.addStretch()
+
+        self.btn_later = QPushButton("Later")
+        self.btn_later.setObjectName("btnLater")
+        self.btn_later.setMinimumHeight(34)
+        self.btn_later.setMinimumWidth(88)
+        self.btn_later.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_later.clicked.connect(self.reject)
+        btn_layout.addWidget(self.btn_later)
+
+        self.btn_restart = QPushButton("Restart Now")
+        self.btn_restart.setObjectName("btnRestartNow")
+        self.btn_restart.setMinimumHeight(34)
+        self.btn_restart.setMinimumWidth(126)
+        self.btn_restart.setDefault(True)
+        self.btn_restart.setAutoDefault(True)
+        self.btn_restart.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_restart.clicked.connect(self.accept)
+        btn_layout.addWidget(self.btn_restart)
+
+        layout.addLayout(btn_layout)
+
+
 class UpdateDialog(QDialog):
     """Dialog displaying release & bleeding-edge version details, changelog, and sync/download actions."""
 
@@ -1257,22 +1617,14 @@ class UpdateDialog(QDialog):
         self.progress_bar.setValue(100)
         self.btn_sync_be.setText(f"Synced!\nv{pm_ver}")
 
-        mb = _create_message_box(
-            self,
-            icon=QMessageBox.Icon.Information,
-            title="Bleeding-Edge Sync Complete",
-            text=(
-                f"Successfully synced the latest code from GitHub (main):\n\n"
-                f"  \u2022 PyMORGAN: v{pm_ver}\n"
-                f"  \u2022 PyRATE-TA: v{pr_ver}\n\n"
-                f"Restart {self.app_name} now to load the updated code?"
-            ),
-            buttons=QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            default_button=QMessageBox.StandardButton.Yes,
+        dlg = BleedingEdgeSyncCompleteDialog(
+            app_name=self.app_name,
+            pymorgan_version=pm_ver,
+            pyrate_version=pr_ver,
+            commit=self.info.bleeding_edge_commit,
+            parent=self,
         )
-        reply = mb.exec()
-
-        if reply == QMessageBox.StandardButton.Yes:
+        if dlg.exec() == QDialog.DialogCode.Accepted:
             try:
                 if getattr(sys, "frozen", False):
                     subprocess.Popen([sys.executable, *sys.argv[1:]])
@@ -1399,46 +1751,61 @@ def _style_message_box(mb: QMessageBox) -> QMessageBox:
     dark = _is_dark_mode()
     if dark:
         mb.setStyleSheet("""
-            QMessageBox {
+            QMessageBox#UpdateMessageBox {
                 background-color: #222834;
                 color: #f8fafc;
             }
-            QMessageBox QLabel {
-                color: #f8fafc;
-                font-size: 12.5px;
-                min-width: 300px;
+            QMessageBox#UpdateMessageBox QLabel#qt_msgboxex_icon_label {
                 border: none;
                 background: transparent;
             }
-            QMessageBox QPushButton {
-                background-color: #2563eb;
-                color: #ffffff;
-                border: 1px solid #60a5fa;
+            QMessageBox#UpdateMessageBox QLabel#qt_msgbox_label {
+                color: #f8fafc;
+                font-size: 12.5px;
+                border: none;
+                background: transparent;
+            }
+            QMessageBox#UpdateMessageBox QPushButton {
+                background-color: #222834;
+                color: #e2e8f0;
+                border: 1px solid #475569;
                 border-radius: 5px;
                 padding: 6px 18px;
                 font-weight: bold;
                 font-size: 12px;
                 min-width: 72px;
             }
-            QMessageBox QPushButton:hover {
+            QMessageBox#UpdateMessageBox QPushButton:hover {
+                background-color: #334155;
+                color: #ffffff;
+            }
+            QMessageBox#UpdateMessageBox QPushButton:default {
+                background-color: #2563eb;
+                color: #ffffff;
+                border: 1px solid #60a5fa;
+            }
+            QMessageBox#UpdateMessageBox QPushButton:default:hover {
                 background-color: #1d4ed8;
                 color: #ffffff;
             }
         """)
     else:
         mb.setStyleSheet("""
-            QMessageBox {
+            QMessageBox#UpdateMessageBox {
                 background-color: #ffffff;
                 color: #0f172a;
             }
-            QMessageBox QLabel {
-                color: #0f172a;
-                font-size: 12.5px;
-                min-width: 300px;
+            QMessageBox#UpdateMessageBox QLabel#qt_msgboxex_icon_label {
                 border: none;
                 background: transparent;
             }
-            QMessageBox QPushButton {
+            QMessageBox#UpdateMessageBox QLabel#qt_msgbox_label {
+                color: #0f172a;
+                font-size: 12.5px;
+                border: none;
+                background: transparent;
+            }
+            QMessageBox#UpdateMessageBox QPushButton {
                 background-color: #f8fafc;
                 color: #0f172a;
                 border: 1px solid #94a3b8;
@@ -1448,10 +1815,18 @@ def _style_message_box(mb: QMessageBox) -> QMessageBox:
                 font-size: 12px;
                 min-width: 72px;
             }
-            QMessageBox QPushButton:hover {
+            QMessageBox#UpdateMessageBox QPushButton:hover {
+                background-color: #e2e8f0;
+                color: #0f172a;
+            }
+            QMessageBox#UpdateMessageBox QPushButton:default {
                 background-color: #2563eb;
                 color: #ffffff;
-                border-color: #1d4ed8;
+                border: 1px solid #1d4ed8;
+            }
+            QMessageBox#UpdateMessageBox QPushButton:default:hover {
+                background-color: #1d4ed8;
+                color: #ffffff;
             }
         """)
     return mb
