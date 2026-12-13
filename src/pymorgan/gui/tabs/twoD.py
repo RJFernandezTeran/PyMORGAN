@@ -820,9 +820,14 @@ class TwoDTabMixin:
 
         row_widget = getattr(self, "_twoD_state_row_widget", None)
         if row_widget is None and needs_row:
-            parent_tab = getattr(self, "twoD_processplot_tab", None)
-            if parent_tab is not None and parent_tab.layout() is not None:
-                row_widget = QWidget(parent_tab)
+            parent_widget = getattr(self, "twoD_processplot_content", None) or getattr(
+                self, "twoD_processplot_tab", None
+            )
+            target_layout = getattr(self, "twoD_processplot_layout", None) or (
+                parent_widget.layout() if parent_widget is not None else None
+            )
+            if parent_widget is not None and target_layout is not None:
+                row_widget = QWidget(parent_widget)
                 row_layout = QHBoxLayout(row_widget)
                 row_layout.setContentsMargins(0, 0, 0, 4)
 
@@ -838,7 +843,7 @@ class TwoDTabMixin:
                 row_layout.addWidget(det_lbl)
                 row_layout.addWidget(det_cbx, 1)
 
-                parent_tab.layout().insertWidget(0, row_widget)
+                target_layout.insertWidget(0, row_widget)
                 self._twoD_state_row_widget = row_widget
                 self._twoD_state_lbl = state_lbl
                 self._twoD_state_cbx = state_cbx
@@ -1018,51 +1023,68 @@ class TwoDTabMixin:
 
     def _update_twoD_delay_list(self, prev_delay: float | None = None, prev_idx: int | None = None):
         """Populate the delays list and select the one closest to ``prev_delay`` (or the last delay if index exceeds new dataset delays)."""
-        self._twoD_delay_model.clear()
-        if self.twoD_dataset is None:
-            return
-
-        delays = self.twoD_dataset.delays
-        n_delays = len(delays)
-        if n_delays == 0:
-            return
-
-        for delay in delays:
-            a_d = abs(float(delay))
-            if a_d < 0.9995 and a_d != 0.0:
-                delay_str = f"{delay * 1000:.3g} fs"
-            elif a_d == 0.0:
-                delay_str = "0 fs"
-            elif a_d < 999.5:
-                delay_str = f"{delay:.3g} ps"
-            elif a_d < 999500.0:
-                delay_str = f"{delay / 1000:.3g} ns"
-            else:
-                delay_str = f"{delay:.3g} ps"
-            item = QStandardItem(delay_str)
-            item.setEditable(False)
-            self._twoD_delay_model.appendRow(item)
-
         lst_delays = getattr(self, "twoD_t2delay_lst", None)
+        sel_model = lst_delays.selectionModel() if lst_delays is not None else None
+        prev_lst_blocked = lst_delays.signalsBlocked() if lst_delays is not None else False
+        prev_sel_blocked = sel_model.signalsBlocked() if sel_model is not None else False
         if lst_delays is not None:
-            target_idx = 0
-            if prev_idx is not None and prev_idx >= n_delays:
-                target_idx = n_delays - 1
-            elif prev_delay is not None:
-                target_idx = int(np.argmin(np.abs(delays - prev_delay)))
-                target_idx = max(0, min(target_idx, n_delays - 1))
-
-            index = self._twoD_delay_model.index(target_idx, 0)
             lst_delays.blockSignals(True)
-            lst_delays.setCurrentIndex(index)
-            lst_delays.blockSignals(False)
+        if sel_model is not None:
+            sel_model.blockSignals(True)
+        try:
+            self._twoD_delay_model.clear()
+            if self.twoD_dataset is None:
+                return
+
+            delays = self.twoD_dataset.delays
+            n_delays = len(delays)
+            if n_delays == 0:
+                return
+
+            for delay in delays:
+                a_d = abs(float(delay))
+                if a_d < 0.9995 and a_d != 0.0:
+                    delay_str = f"{delay * 1000:.3g} fs"
+                elif a_d == 0.0:
+                    delay_str = "0 fs"
+                elif a_d < 999.5:
+                    delay_str = f"{delay:.3g} ps"
+                elif a_d < 999500.0:
+                    delay_str = f"{delay / 1000:.3g} ns"
+                else:
+                    delay_str = f"{delay:.3g} ps"
+                item = QStandardItem(delay_str)
+                item.setEditable(False)
+                self._twoD_delay_model.appendRow(item)
+
+            if lst_delays is not None:
+                target_idx = 0
+                if prev_idx is not None and prev_idx >= n_delays:
+                    target_idx = n_delays - 1
+                elif prev_delay is not None:
+                    target_idx = int(np.argmin(np.abs(delays - prev_delay)))
+                    target_idx = max(0, min(target_idx, n_delays - 1))
+
+                index = self._twoD_delay_model.index(target_idx, 0)
+                lst_delays.setCurrentIndex(index)
+        finally:
+            if sel_model is not None:
+                sel_model.blockSignals(prev_sel_blocked)
+            if lst_delays is not None:
+                lst_delays.blockSignals(prev_lst_blocked)
 
     def _on_twoD_delay_activated(self, index, _previous=None):
         if index is None or not index.isValid() or self.twoD_dataset is None:
             return
-        row = index.row()
+        n_delays = len(getattr(self.twoD_dataset, "delays", ()))
+        if n_delays <= 0:
+            return
+        row = max(0, min(int(index.row()), n_delays - 1))
         if self.twoD_plot_controls is not None:
-            self.twoD_plot_controls.update_delay_index(row, force_reset_pct=False)
+            if getattr(self.twoD_plot_controls, "_dataset", None) is not self.twoD_dataset:
+                self.twoD_plot_controls.set_dataset(self.twoD_dataset, row)
+            else:
+                self.twoD_plot_controls.update_delay_index(row, force_reset_pct=False)
         self._twoD_preview_contour()
         self._twoD_update_phase_coeffs_display()
 
@@ -3744,7 +3766,11 @@ class TwoDTabMixin:
             curr_idx = max(0, len(self.twoD_dataset.delays) - 1)
         active_delay = self.twoD_dataset.delays[curr_idx]
 
-        self.twoD_plot_controls.update_delay_index(curr_idx, force_reset_pct=False)
+        if self.twoD_plot_controls is not None:
+            if getattr(self.twoD_plot_controls, "_dataset", None) is not self.twoD_dataset:
+                self.twoD_plot_controls.set_dataset(self.twoD_dataset, curr_idx)
+            else:
+                self.twoD_plot_controls.update_delay_index(curr_idx, force_reset_pct=False)
 
         # Only draw overlays from the existing cache — analysis must be triggered explicitly
         # via the "Spectral Diffusion" analysis button, not from checkbox toggling.
@@ -4065,9 +4091,15 @@ class TwoDTabMixin:
         other_layout.addLayout(controls_layout)
 
         # Matplotlib canvas widget
+        from PyQt6.QtWidgets import QSizePolicy
+
         from ..widgetplot import WidgetPlot
 
         self.twoD_other_plot = WidgetPlot(self, show_toolbar=False)
+        self.twoD_other_plot.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored
+        )
+        self.twoD_other_plot.setMinimumHeight(180)
         self.twoD_other_plot.setMaximumHeight(250)
         other_layout.addWidget(self.twoD_other_plot)
 
@@ -4723,12 +4755,17 @@ class TwoDTabMixin:
         field = getattr(self, "twoD_phase_coeffs", None)
         if field is None or self.twoD_dataset is None:
             return
+        delays = getattr(self.twoD_dataset, "delays", None)
+        if delays is None or len(delays) == 0:
+            field.setText("—")
+            return
         lst_delays = getattr(self, "twoD_t2delay_lst", None)
         ref_idx = lst_delays.currentIndex().row() if lst_delays is not None else 0
-        ref_idx = max(0, min(ref_idx, len(self.twoD_dataset.delays) - 1))
+        ref_idx = max(0, min(ref_idx, len(delays) - 1))
         coeffs = None
-        if hasattr(self.twoD_dataset, "proc_phase_coeffs"):
-            coeffs = self.twoD_dataset.proc_phase_coeffs[ref_idx]
+        phase_coeffs = getattr(self.twoD_dataset, "proc_phase_coeffs", None)
+        if phase_coeffs is not None and 0 <= ref_idx < len(phase_coeffs):
+            coeffs = phase_coeffs[ref_idx]
         if coeffs is None:
             field.setText("—")
         else:

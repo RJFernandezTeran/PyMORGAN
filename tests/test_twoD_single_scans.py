@@ -15,14 +15,23 @@ from pymorgan.twoD.plot import plot_scan_map_array
 matplotlib.use("Agg")
 
 
-def _make_synthetic_pymess_2d_h5(tmp_path: Path, n_scans: int = 4) -> Path:
+def _make_synthetic_pymess_2d_h5(
+    tmp_path: Path,
+    n_scans: int = 4,
+    *,
+    t2_delays_fs: list[float] | None = None,
+    filename: str = "synth_2d_scans.h5",
+) -> Path:
     """Create a synthetic PyMESS_2D HDF5 file with individual scans (Schema A)."""
-    h5_path = tmp_path / "synth_2d_scans.h5"
-    n_t2 = 3
+    h5_path = tmp_path / filename
+    t2_delays = (
+        np.asarray(t2_delays_fs, dtype=float) / 1000.0
+        if t2_delays_fs is not None
+        else np.array([0.2, 1.0, 5.0], dtype=float)
+    )
+    n_t2 = len(t2_delays)
     n_t1 = 32
     n_probe = 16
-
-    t2_delays = np.array([0.2, 1.0, 5.0], dtype=float)
     t1_delays = np.linspace(0.0, 1550.0, n_t1)
     probe_wn = np.linspace(1950.0, 2100.0, n_probe)
 
@@ -162,5 +171,141 @@ def test_gui_twoD_single_scans_workflow(qapp, tmp_path: Path, monkeypatch):
         assert captured_defaults == ["1-2 4"]
         assert win.twoD_dataset.active_scan_indices == [0, 1, 3]
     finally:
+        plt.close("all")
+        win.close()
+
+
+def test_gui_twoD_multi_scan_layout_no_squashed_buttons(qapp, tmp_path: Path):
+    """Ensure 2D Process buttons are not squashed when multiple scans or states are active."""
+    from PyQt6.QtCore import Qt
+
+    from pymorgan.gui.main_window import MainWindow
+
+    h5_path = _make_synthetic_pymess_2d_h5(tmp_path, n_scans=4)
+    win = MainWindow(init_rootdir=False)
+    try:
+        win.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+        win.resize(1100, 880)
+        for i in range(win.MainTabs.count()):
+            if win.MainTabs.widget(i) is win.twoD_tab:
+                win.MainTabs.setCurrentIndex(i)
+                break
+        win.show()
+        pm.update_settings(load_single_scans=True)
+        win.twoD_load_path(str(h5_path), data_type="PyMESS_2D", force=True)
+        qapp.processEvents()
+        qapp.processEvents()
+
+        assert win.twoD_dataset is not None
+        assert win.twoD_dataset.has_single_scans
+        assert not win.twoD_singleScan_box.isHidden()
+        assert win.minimumSizeHint().height() <= 960
+        assert not win.twoD_processplot_scroll.verticalScrollBar().isVisible()
+
+        buttons = [
+            win.twoD_save_probe_cal_btn,
+            win.twoD_apply_changes_btn,
+            win.twoD_contour_btn,
+            win.twoD_kinetics_btn,
+            win.twoD_surf_btn,
+            win.twoD_slices_btn,
+            win.twoD_PlotScanContours_btn,
+            win.twoD_RecalcAvg_btn,
+        ]
+        for btn in buttons:
+            assert btn.isVisible()
+            assert btn.height() >= btn.minimumSizeHint().height()
+            assert btn.height() >= 20
+
+        # Also enable polarisation state and detector selectors simultaneously.
+        win.twoD_dataset.state_names = ["Parallel", "Perpendicular"]
+        win.twoD_dataset.active_state = "Parallel"
+        win.twoD_dataset.detector_names = ["Det1", "Det2"]
+        win.twoD_dataset.active_detector = "Det1"
+        win._update_twoD_state_selector()
+        qapp.processEvents()
+        qapp.processEvents()
+
+        assert win.minimumSizeHint().height() <= 960
+        for btn in buttons:
+            assert btn.height() >= btn.minimumSizeHint().height()
+            assert btn.height() >= 20
+
+        assert win.twoD_datagrp.height() >= 240
+        assert win.twoD_datafolderlist_lst.height() >= 150
+    finally:
+        plt.close("all")
+        win.close()
+
+
+def test_gui_twoD_switching_different_delay_counts(qapp, tmp_path: Path, monkeypatch):
+    """Switching between 2D HDF5 files with differing delay counts must not raise IndexError."""
+    import sys
+
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtWidgets import QMessageBox
+
+    from pymorgan.gui.main_window import MainWindow
+
+    errors: list[tuple] = []
+    unhandled: list[BaseException] = []
+    monkeypatch.setattr(QMessageBox, "critical", lambda *a, **kw: errors.append(("critical", a)))
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a, **kw: errors.append(("warning", a)))
+    orig_excepthook = sys.excepthook
+    monkeypatch.setattr(
+        sys, "excepthook", lambda exc_type, exc_val, exc_tb: unhandled.append(exc_val)
+    )
+
+    h5_12 = _make_synthetic_pymess_2d_h5(
+        tmp_path,
+        n_scans=2,
+        t2_delays_fs=[-30000.0, 0.0, 100.0, 200.0, 300.0, 400.0, 500.0, 750.0, 1000.0, 1500.0, 2000.0, 5000.0],
+        filename="synth_12delays.h5",
+    )
+    h5_3 = _make_synthetic_pymess_2d_h5(
+        tmp_path,
+        n_scans=2,
+        t2_delays_fs=[-30000.0, 250.0, 2000.0],
+        filename="synth_3delays.h5",
+    )
+    h5_1 = _make_synthetic_pymess_2d_h5(
+        tmp_path,
+        n_scans=2,
+        t2_delays_fs=[2000.0],
+        filename="synth_1delay.h5",
+    )
+
+    win = MainWindow(init_rootdir=False)
+    try:
+        win.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+        win.resize(1100, 880)
+        for i in range(win.MainTabs.count()):
+            if win.MainTabs.widget(i) is win.twoD_tab:
+                win.MainTabs.setCurrentIndex(i)
+                break
+        win.show()
+
+        for sym_checked in (True, False):
+            sym_chk = getattr(win, "twoD_PC_symmetric", None)
+            if sym_chk is not None:
+                sym_chk.setChecked(sym_checked)
+
+            for path in (h5_12, h5_3, h5_12, h5_1, h5_12):
+                win.twoD_load_path(str(path), data_type="PyMESS_2D", force=True)
+                qapp.processEvents()
+                assert win.twoD_dataset is not None
+                assert win.twoD_plot_controls._dataset is win.twoD_dataset
+                n_d = len(win.twoD_dataset.delays)
+                assert 0 <= win.twoD_plot_controls._active_delay_index < n_d
+
+                # Sit on the last delay before switching to the next dataset.
+                last_idx = win._twoD_delay_model.index(n_d - 1, 0)
+                win.twoD_t2delay_lst.setCurrentIndex(last_idx)
+                qapp.processEvents()
+
+        assert not errors, f"Unexpected QMessageBox errors: {errors}"
+        assert not unhandled, f"Unhandled Qt exceptions: {unhandled}"
+    finally:
+        sys.excepthook = orig_excepthook
         plt.close("all")
         win.close()

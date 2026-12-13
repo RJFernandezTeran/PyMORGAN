@@ -1657,6 +1657,9 @@ class MainWindow(
         _subtabs = getattr(self, "twoD_subtabs", None)
         if _subtabs is not None:
             _subtabs.currentChanged.connect(self._on_twoD_subtabs_changed)
+        _proc_scroll = getattr(self, "twoD_processplot_scroll", None)
+        if _proc_scroll is not None:
+            _proc_scroll.viewport().setAutoFillBackground(False)
 
         self._connect("PP_reloadData_btn", self.reload_data)
         self._connect("PP_CtrPlot_btn", lambda: self._plot_cut("contour"))

@@ -1148,6 +1148,16 @@ class PlotControlsPanel2D(QObject):
         self.renderRequested.emit()
 
 
+    def _clamp_delay_index(self, idx: int) -> int:
+        """Clamp ``idx`` to the active dataset's valid t2 delay bounds."""
+        if self._dataset is None or getattr(self._dataset, "Z", None) is None:
+            return max(0, int(idx))
+        z_arr = self._dataset.Z
+        n_t2 = int(z_arr.shape[2]) if getattr(z_arr, "ndim", 0) >= 3 else 1
+        if n_t2 <= 0:
+            return 0
+        return max(0, min(int(idx), n_t2 - 1))
+
     def _update_z_displays(self):
         """Update read-only displays (da_range, max_da) based on Zabs and current pct."""
         pct = self.z_pct.value() if self.z_pct is not None else 100.0
@@ -1161,7 +1171,8 @@ class PlotControlsPanel2D(QObject):
                 self.da_range.setText(f"[-{scaled_max:.3f}, {scaled_max:.3f}]")
             else:
                 if self._dataset is not None:
-                    Zmap = self._dataset.Z[:, :, self._active_delay_index]
+                    delay_idx = self._clamp_delay_index(self._active_delay_index)
+                    Zmap = self._dataset.Z[:, :, delay_idx]
                     zmin = float(np.nanmin(Zmap)) * pct / 100.0
                     zmax = float(np.nanmax(Zmap)) * pct / 100.0
                     self.da_range.setText(f"[{zmin:.3f}, {zmax:.3f}]")
@@ -1170,6 +1181,7 @@ class PlotControlsPanel2D(QObject):
 
     def set_dataset(self, dataset, active_delay_index=0):
         self._dataset = dataset
+        active_delay_index = self._clamp_delay_index(active_delay_index)
         self._active_delay_index = active_delay_index
 
         n_det = int(getattr(dataset, "n_detectors", 1))
@@ -1251,7 +1263,9 @@ class PlotControlsPanel2D(QObject):
                     pump_min_val = float(np.nanmin(pump))
                     pump_max_val = float(np.nanmax(pump))
         elif dataset.datatype == "interferometer" and hasattr(dataset, "proc_absFFT_ZPint") and dataset.proc_absFFT_ZPint is not None:
-            spec = np.abs(dataset.proc_absFFT_ZPint[:len(dataset.pump), active_delay_index])
+            abs_fft = dataset.proc_absFFT_ZPint
+            fft_delay_idx = max(0, min(active_delay_index, int(abs_fft.shape[1]) - 1)) if abs_fft.ndim >= 2 and abs_fft.shape[1] > 0 else 0
+            spec = np.abs(abs_fft[:len(dataset.pump), fft_delay_idx])
             threshold = 0.20 * np.max(spec)
             above_indices = np.nonzero(spec >= threshold)[0]
             if len(above_indices) > 0:
@@ -1287,6 +1301,7 @@ class PlotControlsPanel2D(QObject):
         self.update_delay_index(active_delay_index, force_reset_pct=True)
 
     def update_delay_index(self, active_delay_index, force_reset_pct=False):
+        active_delay_index = self._clamp_delay_index(active_delay_index)
         self._active_delay_index = active_delay_index
         if self._dataset is not None:
             Zmap = self._dataset.Z[:, :, active_delay_index]
@@ -1396,7 +1411,8 @@ class PlotControlsPanel2D(QObject):
             return (-scaled_max, scaled_max)
         else:
             if self._dataset is not None:
-                Zmap = self._dataset.Z[:, :, self._active_delay_index]
+                delay_idx = self._clamp_delay_index(self._active_delay_index)
+                Zmap = self._dataset.Z[:, :, delay_idx]
                 zmin = float(np.nanmin(Zmap)) * pct / 100.0
                 zmax = float(np.nanmax(Zmap)) * pct / 100.0
                 return (zmin, zmax)

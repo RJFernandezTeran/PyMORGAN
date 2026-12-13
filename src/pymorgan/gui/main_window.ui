@@ -2303,13 +2303,13 @@ The magnitude sets the smoothing window width.</string>
              <property name="sizePolicy">
               <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
                <horstretch>0</horstretch>
-               <verstretch>1</verstretch>
+               <verstretch>0</verstretch>
               </sizepolicy>
              </property>
              <property name="maximumSize">
               <size>
                <width>460</width>
-               <height>310</height>
+               <height>16777215</height>
               </size>
              </property>
             <property name="currentIndex">
@@ -2319,230 +2319,317 @@ The magnitude sets the smoothing window width.</string>
              <attribute name="title">
               <string>Process</string>
              </attribute>
-             <layout class="QVBoxLayout" name="twoD_processplot_layout">
+             <layout class="QVBoxLayout" name="twoD_processplot_tab_layout">
               <property name="spacing">
-               <number>4</number>
+               <number>0</number>
               </property>
               <property name="leftMargin">
-               <number>4</number>
+               <number>0</number>
               </property>
               <property name="topMargin">
-               <number>4</number>
+               <number>0</number>
               </property>
               <property name="rightMargin">
-               <number>4</number>
+               <number>0</number>
               </property>
               <property name="bottomMargin">
-               <number>4</number>
+               <number>0</number>
               </property>
               <item>
-               <layout class="QGridLayout" name="twoD_preprocess_grid">
-                <property name="verticalSpacing">
-                 <number>4</number>
+               <widget class="QScrollArea" name="twoD_processplot_scroll">
+                <property name="frameShape">
+                 <enum>QFrame::Shape::NoFrame</enum>
                 </property>
-                <item row="0" column="0">
-                 <widget class="QCheckBox" name="twoD_sub_scat_chk">
-                  <property name="text">
-                   <string>Subtract scattering, delay:</string>
-                  </property>
-                  <property name="checked">
-                   <bool>true</bool>
-                  </property>
-                 </widget>
-                </item>
-                <item row="0" column="1">
-                 <widget class="QSpinBox" name="twoD_sub_scat_delay">
-                  <property name="minimum">
-                   <number>1</number>
-                  </property>
-                  <property name="maximum">
-                   <number>1000</number>
-                  </property>
-                  <property name="value">
-                   <number>1</number>
-                  </property>
-                 </widget>
-                </item>
-                <item row="1" column="0" colspan="2">
-                 <widget class="QCheckBox" name="twoD_pump_corr_chk">
-                  <property name="text">
-                   <string>Pump correction</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="2" column="0" colspan="2">
-                 <widget class="QCheckBox" name="twoD_auto_cal_chk">
-                  <property name="text">
-                   <string>Auto cal. probe axis</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="4" column="0" colspan="2">
-                 <widget class="QPushButton" name="twoD_apply_changes_btn">
-                  <property name="text">
-                   <string>Apply and reprocess</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="3" column="0" colspan="2">
-                 <widget class="QPushButton" name="twoD_save_probe_cal_btn">
-                  <property name="styleSheet">
-                   <string notr="true">font: bold</string>
-                  </property>
-                  <property name="text">
-                   <string>Save cal.</string>
-                  </property>
-                 </widget>
-                </item>
-               </layout>
-              </item>
-              <item>
-               <widget class="QGroupBox" name="twoD_PlotsCuts_box">
-                <property name="title">
-                 <string>Plots and Cuts</string>
+                <property name="verticalScrollBarPolicy">
+                 <enum>Qt::ScrollBarPolicy::ScrollBarAsNeeded</enum>
                 </property>
-                <layout class="QGridLayout" name="twoD_plots_cuts_grid">
-                 <property name="verticalSpacing">
-                  <number>4</number>
+                <property name="horizontalScrollBarPolicy">
+                 <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
+                </property>
+                <property name="sizeAdjustPolicy">
+                 <enum>QAbstractScrollArea::SizeAdjustPolicy::AdjustToContents</enum>
+                </property>
+                <property name="widgetResizable">
+                 <bool>true</bool>
+                </property>
+                <property name="styleSheet">
+                 <string notr="true">QScrollArea { background: transparent; }</string>
+                </property>
+                <widget class="QWidget" name="twoD_processplot_content">
+                 <property name="styleSheet">
+                  <string notr="true">QWidget#twoD_processplot_content { background: transparent; }</string>
                  </property>
-                 <item row="0" column="0">
-                  <widget class="QPushButton" name="twoD_contour_btn">
-                   <property name="styleSheet">
-                    <string notr="true">font: bold; font-size: 12px; color: white; background-color: DarkBlue</string>
-                   </property>
-                   <property name="text">
-                    <string>Contour plot</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="0" column="1">
-                  <widget class="QPushButton" name="twoD_kinetics_btn">
-                   <property name="styleSheet">
-                    <string notr="true">font: bold; font-size: 12px; color: white; background-color: ForestGreen;</string>
-                   </property>
-                   <property name="text">
-                    <string>Plot Kinetics</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="1" column="0">
-                  <widget class="QPushButton" name="twoD_surf_btn">
-                   <property name="styleSheet">
-                    <string notr="true">font: bold; font-size: 12px; color: white; background-color: DarkRed</string>
-                   </property>
-                   <property name="text">
-                    <string>3D surface plot</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="1" column="1">
-                  <widget class="QPushButton" name="twoD_slices_btn">
-                   <property name="styleSheet">
-                    <string notr="true">font: bold; font-size: 12px; color: white; background-color: RoyalBlue</string>
-                   </property>
-                   <property name="text">
-                    <string>Plot Slices</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="2" column="0">
-                  <widget class="QCheckBox" name="twoD_include_ftir_chk">
-                   <property name="text">
-                    <string>Include FTIR</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="2" column="1">
-                  <widget class="QCheckBox" name="twoD_normalise_chk">
-                   <property name="text">
-                    <string>Normalise</string>
-                   </property>
-                  </widget>
-                 </item>
-                </layout>
+                 <layout class="QVBoxLayout" name="twoD_processplot_layout">
+                  <property name="spacing">
+                   <number>3</number>
+                  </property>
+                  <property name="leftMargin">
+                   <number>4</number>
+                  </property>
+                  <property name="topMargin">
+                   <number>3</number>
+                  </property>
+                  <property name="rightMargin">
+                   <number>4</number>
+                  </property>
+                  <property name="bottomMargin">
+                   <number>3</number>
+                  </property>
+                  <item>
+                   <layout class="QGridLayout" name="twoD_preprocess_grid" columnstretch="1,1">
+                    <property name="verticalSpacing">
+                     <number>3</number>
+                    </property>
+                    <item row="0" column="0">
+                     <widget class="QCheckBox" name="twoD_sub_scat_chk">
+                      <property name="text">
+                       <string>Subtract scattering, delay:</string>
+                      </property>
+                      <property name="checked">
+                       <bool>true</bool>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="0" column="1">
+                     <widget class="QSpinBox" name="twoD_sub_scat_delay">
+                      <property name="minimum">
+                       <number>1</number>
+                      </property>
+                      <property name="maximum">
+                       <number>1000</number>
+                      </property>
+                      <property name="value">
+                       <number>1</number>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="1" column="0">
+                     <widget class="QCheckBox" name="twoD_pump_corr_chk">
+                      <property name="text">
+                       <string>Pump correction</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="1" column="1">
+                     <widget class="QCheckBox" name="twoD_auto_cal_chk">
+                      <property name="text">
+                       <string>Auto cal. probe axis</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="2" column="0">
+                     <widget class="QPushButton" name="twoD_save_probe_cal_btn">
+                      <property name="styleSheet">
+                       <string notr="true">font: bold</string>
+                      </property>
+                      <property name="text">
+                       <string>Save cal.</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="2" column="1">
+                     <widget class="QPushButton" name="twoD_apply_changes_btn">
+                      <property name="text">
+                       <string>Apply and reprocess</string>
+                      </property>
+                     </widget>
+                    </item>
+                   </layout>
+                  </item>
+                  <item>
+                   <widget class="QGroupBox" name="twoD_PlotsCuts_box">
+                    <property name="title">
+                     <string>Plots and Cuts</string>
+                    </property>
+                    <layout class="QGridLayout" name="twoD_plots_cuts_grid">
+                     <property name="leftMargin">
+                      <number>4</number>
+                     </property>
+                     <property name="topMargin">
+                      <number>2</number>
+                     </property>
+                     <property name="rightMargin">
+                      <number>4</number>
+                     </property>
+                     <property name="bottomMargin">
+                      <number>3</number>
+                     </property>
+                     <property name="verticalSpacing">
+                      <number>3</number>
+                     </property>
+                     <item row="0" column="0">
+                      <widget class="QPushButton" name="twoD_contour_btn">
+                       <property name="styleSheet">
+                        <string notr="true">font: bold; font-size: 12px; color: white; background-color: DarkBlue</string>
+                       </property>
+                       <property name="text">
+                        <string>Contour plot</string>
+                       </property>
+                      </widget>
+                     </item>
+                     <item row="0" column="1">
+                      <widget class="QPushButton" name="twoD_kinetics_btn">
+                       <property name="styleSheet">
+                        <string notr="true">font: bold; font-size: 12px; color: white; background-color: ForestGreen;</string>
+                       </property>
+                       <property name="text">
+                        <string>Plot Kinetics</string>
+                       </property>
+                      </widget>
+                     </item>
+                     <item row="1" column="0">
+                      <widget class="QPushButton" name="twoD_surf_btn">
+                       <property name="styleSheet">
+                        <string notr="true">font: bold; font-size: 12px; color: white; background-color: DarkRed</string>
+                       </property>
+                       <property name="text">
+                        <string>3D surface plot</string>
+                       </property>
+                      </widget>
+                     </item>
+                     <item row="1" column="1">
+                      <widget class="QPushButton" name="twoD_slices_btn">
+                       <property name="styleSheet">
+                        <string notr="true">font: bold; font-size: 12px; color: white; background-color: RoyalBlue</string>
+                       </property>
+                       <property name="text">
+                        <string>Plot Slices</string>
+                       </property>
+                      </widget>
+                     </item>
+                     <item row="2" column="0">
+                      <widget class="QCheckBox" name="twoD_include_ftir_chk">
+                       <property name="text">
+                        <string>Include FTIR</string>
+                       </property>
+                      </widget>
+                     </item>
+                     <item row="2" column="1">
+                      <widget class="QCheckBox" name="twoD_normalise_chk">
+                       <property name="text">
+                        <string>Normalise</string>
+                       </property>
+                      </widget>
+                     </item>
+                    </layout>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QGroupBox" name="twoD_singleScan_box">
+                    <property name="title">
+                     <string>Explore Individual Scans</string>
+                    </property>
+                    <layout class="QHBoxLayout" name="twoD_singleScan_layout" stretch="2,0,0,2">
+                     <property name="spacing">
+                      <number>4</number>
+                     </property>
+                     <property name="leftMargin">
+                      <number>4</number>
+                     </property>
+                     <property name="topMargin">
+                      <number>2</number>
+                     </property>
+                     <property name="rightMargin">
+                      <number>4</number>
+                     </property>
+                     <property name="bottomMargin">
+                      <number>2</number>
+                     </property>
+                     <item>
+                      <widget class="QPushButton" name="twoD_PlotScanContours_btn">
+                       <property name="toolTip">
+                        <string>Plot an array of 2D contour maps across individual (or binned) scans at the selected t2 delay</string>
+                       </property>
+                       <property name="text">
+                        <string>Plot Scans</string>
+                       </property>
+                      </widget>
+                     </item>
+                     <item>
+                      <widget class="QLabel" name="twoD_BinScans_lbl">
+                       <property name="sizePolicy">
+                        <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
+                         <horstretch>0</horstretch>
+                         <verstretch>0</verstretch>
+                        </sizepolicy>
+                       </property>
+                       <property name="text">
+                        <string>Bin:</string>
+                       </property>
+                      </widget>
+                     </item>
+                     <item>
+                      <widget class="QSpinBox" name="twoD_BinScans">
+                       <property name="minimumSize">
+                        <size>
+                         <width>52</width>
+                         <height>0</height>
+                        </size>
+                       </property>
+                       <property name="maximumSize">
+                        <size>
+                         <width>72</width>
+                         <height>16777215</height>
+                        </size>
+                       </property>
+                       <property name="minimum">
+                        <number>1</number>
+                       </property>
+                      </widget>
+                     </item>
+                     <item>
+                      <widget class="QPushButton" name="twoD_RecalcAvg_btn">
+                       <property name="toolTip">
+                        <string>Choose which scans to include in the averaged 2D dataset</string>
+                       </property>
+                       <property name="text">
+                        <string>Recalc. Avg.</string>
+                       </property>
+                      </widget>
+                     </item>
+                    </layout>
+                   </widget>
+                  </item>
+                  <item>
+                   <layout class="QHBoxLayout" name="twoD_interactive_layout">
+                    <item>
+                     <widget class="QCheckBox" name="twoD_interactive_chk">
+                      <property name="styleSheet">
+                       <string notr="true">font: bold</string>
+                      </property>
+                      <property name="text">
+                       <string>Interactive mode</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <widget class="QCheckBox" name="twoD_save_traces_chk">
+                      <property name="styleSheet">
+                       <string notr="true">font: bold</string>
+                      </property>
+                      <property name="text">
+                       <string>Save traces</string>
+                      </property>
+                     </widget>
+                    </item>
+                   </layout>
+                  </item>
+                  <item>
+                   <spacer name="twoD_processplot_bottomSpacer">
+                    <property name="orientation">
+                     <enum>Qt::Orientation::Vertical</enum>
+                    </property>
+                    <property name="sizeHint" stdset="0">
+                     <size>
+                      <width>0</width>
+                      <height>0</height>
+                     </size>
+                    </property>
+                   </spacer>
+                  </item>
+                 </layout>
+                </widget>
                </widget>
-              </item>
-              <item>
-               <widget class="QGroupBox" name="twoD_singleScan_box">
-                <property name="title">
-                 <string>Explore Individual Scans</string>
-                </property>
-                <layout class="QHBoxLayout" name="twoD_singleScan_layout">
-                 <property name="spacing">
-                  <number>4</number>
-                 </property>
-                 <property name="leftMargin">
-                  <number>4</number>
-                 </property>
-                 <property name="topMargin">
-                  <number>3</number>
-                 </property>
-                 <property name="rightMargin">
-                  <number>4</number>
-                 </property>
-                 <property name="bottomMargin">
-                  <number>3</number>
-                 </property>
-                 <item>
-                  <widget class="QPushButton" name="twoD_PlotScanContours_btn">
-                   <property name="toolTip">
-                    <string>Plot an array of 2D contour maps across individual (or binned) scans at the selected t2 delay</string>
-                   </property>
-                   <property name="text">
-                    <string>Plot Scans</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QLabel" name="twoD_BinScans_lbl">
-                   <property name="text">
-                    <string>Bin:</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QSpinBox" name="twoD_BinScans">
-                   <property name="minimum">
-                    <number>1</number>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QPushButton" name="twoD_RecalcAvg_btn">
-                   <property name="toolTip">
-                    <string>Choose which scans to include in the averaged 2D dataset</string>
-                   </property>
-                   <property name="text">
-                    <string>Recalc. Avg.</string>
-                   </property>
-                  </widget>
-                 </item>
-                </layout>
-               </widget>
-              </item>
-              <item>
-               <layout class="QHBoxLayout" name="twoD_interactive_layout">
-                <item>
-                 <widget class="QCheckBox" name="twoD_interactive_chk">
-                  <property name="styleSheet">
-                   <string notr="true">font: bold</string>
-                  </property>
-                  <property name="text">
-                   <string>Interactive mode</string>
-                  </property>
-                 </widget>
-                </item>
-                <item>
-                 <widget class="QCheckBox" name="twoD_save_traces_chk">
-                  <property name="styleSheet">
-                   <string notr="true">font: bold</string>
-                  </property>
-                  <property name="text">
-                   <string>Save traces</string>
-                  </property>
-                 </widget>
-                </item>
-               </layout>
               </item>
              </layout>
             </widget>
@@ -2759,7 +2846,7 @@ The magnitude sets the smoothing window width.</string>
                 <property name="sizeHint" stdset="0">
                  <size>
                   <width>20</width>
-                  <height>40</height>
+                  <height>4</height>
                  </size>
                 </property>
                </spacer>
