@@ -272,20 +272,18 @@ def main(argv: list[str] | None = None) -> int:
         prog_name = sys.argv[0] if sys.argv else "PyMORGAN"
         args = [prog_name, *args]
     # Ignore the OS dark theme on Windows unless a specific QPA platform (e.g. offscreen) is set.
+    if sys.platform.startswith("win"):
+        # Distinct AppUserModelID so Windows shows our taskbar icon instead of
+        # inheriting the host python.exe icon/grouping.
+        from .console import set_windows_app_id
+
+        set_windows_app_id("PyMORGAN.GUI")
     if (
         sys.platform.startswith("win")
         and "-platform" not in args
         and not os.environ.get("QT_QPA_PLATFORM")
     ):
         args += ["-platform", "windows:darkmode=0"]
-        # Distinct AppUserModelID so Windows shows our taskbar icon instead of
-        # inheriting the host python.exe icon/grouping.
-        try:
-            import ctypes
-
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PyMORGAN.GUI")
-        except Exception:
-            logger.debug("Could not set the Windows AppUserModelID.", exc_info=True)
 
     # Ensure preferred fonts are installed and registered with Matplotlib early
     try:
@@ -299,11 +297,14 @@ def main(argv: list[str] | None = None) -> int:
 
     app = QApplication.instance() or QApplication(args)
     install_gui_excepthook("PyMORGAN")
-    from PyQt6.QtGui import QIcon
+    from .console import apply_windows_taskbar_icon, load_app_icon
 
-    _icon = Path(__file__).with_name("icons") / "pirate-hat.png"
-    if _icon.exists():
-        app.setWindowIcon(QIcon(str(_icon)))
+    _icons_dir = Path(__file__).with_name("icons")
+    _ico = _icons_dir / "pymorgan.ico"
+    _png = _icons_dir / "pirate-hat.png"
+    _app_icon = load_app_icon(_ico, _png)
+    if not _app_icon.isNull():
+        app.setWindowIcon(_app_icon)
     style_name, dark = _resolve_theme(QStyleFactory, force_dark=cli_dark)
     app.setStyle(style_name)
     # For Fusion, force the palette so the OS theme is ignored: a dark palette
@@ -340,6 +341,8 @@ def main(argv: list[str] | None = None) -> int:
                     Qt.TransformationMode.SmoothTransformation,
                 )
                 splash = QSplashScreen(pix)
+                if not _app_icon.isNull():
+                    splash.setWindowIcon(_app_icon)
                 font = splash.font()
                 font.setPointSize(10)
                 font.setBold(True)
@@ -377,19 +380,33 @@ def main(argv: list[str] | None = None) -> int:
 
         def _reveal() -> None:
             splash.finish(window)
+            apply_windows_taskbar_icon(
+                window,
+                _ico,
+                app_id="PyMORGAN.GUI",
+                display_name="PyMORGAN",
+            )
             window.show()
+            app.processEvents()
 
         # The splash has already been up during the imports; only wait for the
         # remainder of the requested duration.
         remaining = max(0.0, duration - (time.perf_counter() - t_start))
         QTimer.singleShot(int(remaining * 1000), _reveal)
     else:
-        window.show()
         if startup_target is not None:
             try:
                 window.open_external_path(startup_target)
             except Exception:
                 logger.debug("Could not load initial path %s", startup_target, exc_info=True)
+        apply_windows_taskbar_icon(
+            window,
+            _ico,
+            app_id="PyMORGAN.GUI",
+            display_name="PyMORGAN",
+        )
+        window.show()
+        app.processEvents()
 
     elapsed = time.perf_counter() - t_start
     print(f"[PyMORGAN] GUI loaded in {elapsed:.2f} s", flush=True)

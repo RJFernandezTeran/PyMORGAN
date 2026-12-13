@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QIcon, QPixmap
+from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -34,7 +34,12 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from pymorgan.gui.console import hide_console, set_windows_app_id
+from pymorgan.gui.console import (
+    apply_windows_taskbar_icon,
+    hide_console,
+    load_app_icon,
+    set_windows_app_id,
+)
 from pymorgan.integrations.pyrate_bridge import (
     find_pyrate_command,
     get_pyrate_version,
@@ -143,6 +148,16 @@ class SuiteLauncherDialog(QDialog):
         self.setWindowTitle("PyMORGAN Suite - Ultrafast Spectroscopy & Kinetic Analysis")
         self.setFixedSize(820, 600)
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
+        icons_dir = Path(__file__).parent / "icons"
+        app_icon = load_app_icon(icons_dir / "pymorgan.ico", icons_dir / "pirate-hat.png")
+        if not app_icon.isNull():
+            self.setWindowIcon(app_icon)
+        apply_windows_taskbar_icon(
+            self,
+            icons_dir / "pymorgan.ico",
+            app_id="PyMORGAN.SuiteLauncher",
+            display_name="PyMORGAN Suite",
+        )
 
         # Scoped stylesheet: QLabel rules explicitly prevent inheriting QFrame borders
         # and guarantee high-contrast dark slate typography regardless of OS dark mode.
@@ -840,7 +855,7 @@ def main(argv: list[str] | None = None) -> int:
 
             return pyrate_main(unknown)
         if is_pyrate_installed():
-            launch_process("pyrate_ta.gui.app", unknown)
+            launch_process("pyrate_ta.launcher", unknown)
             return 0
         print("[PyMORGAN Suite] PyRATE-TA is not installed.")
         return 1
@@ -881,12 +896,14 @@ def main(argv: list[str] | None = None) -> int:
         app.setStyle(fusion)
         app.setPalette(fusion.standardPalette())
 
-    icon_path = Path(__file__).parent / "icons" / "pirate-hat.png"
-    if icon_path.exists():
-        app.setWindowIcon(QIcon(str(icon_path)))
+    icons_dir = Path(__file__).parent / "icons"
+    app_icon = load_app_icon(icons_dir / "pymorgan.ico", icons_dir / "pirate-hat.png")
+    if not app_icon.isNull():
+        app.setWindowIcon(app_icon)
 
     dialog = SuiteLauncherDialog()
     dialog.show()
+    app.processEvents()
     return app.exec()
 
 

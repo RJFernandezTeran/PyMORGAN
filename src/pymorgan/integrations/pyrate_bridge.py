@@ -47,7 +47,7 @@ def find_pyrate_command() -> list[str] | None:
             pyw = Path(py_exe).with_name("pythonw.exe")
             if pyw.is_file():
                 py_exe = str(pyw)
-        return [py_exe, "-m", "pyrate_ta.gui.app"]
+        return [py_exe, "-m", "pyrate_ta.launcher"]
 
     # 3. Check if pyrate-ta script exists in current venv Scripts/bin directory
     venv_dir = Path(sys.executable).parent
@@ -75,7 +75,7 @@ def find_pyrate_command() -> list[str] | None:
             ):
                 if py_cand.is_file():
                     if "python" in py_cand.name.lower():
-                        return [str(py_cand), "-m", "pyrate_ta.gui.app"]
+                        return [str(py_cand), "-m", "pyrate_ta.launcher"]
                     return [str(py_cand)]
     except Exception:
         pass

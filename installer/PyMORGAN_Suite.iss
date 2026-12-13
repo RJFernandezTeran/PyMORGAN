@@ -63,9 +63,9 @@ Source: "..\src\pymorgan\assets\fonts\texgyreheros-bolditalic.otf"; DestDir: "{a
 
 [Icons]
 ; Start Menu Shortcuts with program-specific logos
-Name: "{autoprograms}\{#MyAppName}\PyMORGAN Suite Launcher"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icons\pymorgan.ico"
-Name: "{autoprograms}\{#MyAppName}\PyMORGAN (1D & 2D Spectroscopy)"; Filename: "{app}\PyMORGAN.exe"; IconFilename: "{app}\icons\pymorgan.ico"
-Name: "{autoprograms}\{#MyAppName}\PyRATE-TA (Kinetic & Target Analysis)"; Filename: "{app}\PyRATE-TA.exe"; IconFilename: "{app}\icons\pyrate_ta.ico"
+Name: "{autoprograms}\{#MyAppName}\PyMORGAN Suite Launcher"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icons\pymorgan.ico"; AppUserModelID: "PyMORGAN.SuiteLauncher"
+Name: "{autoprograms}\{#MyAppName}\PyMORGAN (1D & 2D Spectroscopy)"; Filename: "{app}\PyMORGAN.exe"; IconFilename: "{app}\icons\pymorgan.ico"; AppUserModelID: "PyMORGAN.GUI"
+Name: "{autoprograms}\{#MyAppName}\PyRATE-TA (Kinetic & Target Analysis)"; Filename: "{app}\PyRATE-TA.exe"; IconFilename: "{app}\icons\pyrate_ta.ico"; AppUserModelID: "PyRATE-TA.GUI"
 Name: "{autoprograms}\{#MyAppName}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"; IconFilename: "{app}\icons\pymorgan.ico"
 
 ; Desktop Shortcuts (optional) with program-specific logos

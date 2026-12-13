@@ -81,6 +81,33 @@ def test_pyrate_bridge_launch_with_dataset(mock_popen, mock_installed, tmp_path)
     assert mock_popen.called
     args, kwargs = mock_popen.call_args
     cmd = args[0]
-    assert "pyrate_ta.gui.app" in cmd
+    assert "pyrate_ta.launcher" in cmd
     # Check that a temp handoff file was passed as argument
     assert any("for_kinetic_analysis.pdat" in arg for arg in cmd)
+
+
+def test_multi_size_app_icons_and_taskbar_hook_safe(qapp):
+    """Verify multi-resolution .ico loading and safe taskbar stamping on Windows."""
+    from pathlib import Path
+
+    from pymorgan.gui.console import apply_windows_taskbar_icon, load_app_icon
+
+    icons_dir = Path(pm.__file__).resolve().parent / "gui" / "icons"
+    icon = load_app_icon(icons_dir / "pymorgan.ico", icons_dir / "pirate-hat.png")
+    assert not icon.isNull()
+    sizes = {(s.width(), s.height()) for s in icon.availableSizes()}
+    assert (16, 16) in sizes and (32, 32) in sizes
+    assert len(sizes) >= 6
+
+    dlg = SuiteLauncherDialog()
+    assert not dlg.windowIcon().isNull()
+    dlg_sizes = {(s.width(), s.height()) for s in dlg.windowIcon().availableSizes()}
+    assert (16, 16) in dlg_sizes and (32, 32) in dlg_sizes
+    apply_windows_taskbar_icon(
+        dlg,
+        icons_dir / "pymorgan.ico",
+        app_id="PyMORGAN.SuiteLauncher",
+        display_name="PyMORGAN Suite",
+    )
+    dlg.close()
+

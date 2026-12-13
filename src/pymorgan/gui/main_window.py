@@ -136,6 +136,11 @@ class MainWindow(
 
     def __init__(self, *, init_rootdir: bool = True):
         super().__init__()
+        from .console import apply_windows_taskbar_icon, load_app_icon
+
+        _pm_icon = load_app_icon(_ICON_DIR / "pymorgan.ico", _ICON_DIR / "pirate-hat.png")
+        if not _pm_icon.isNull():
+            self.setWindowIcon(_pm_icon)
         self._load_ui()
         self.setAcceptDrops(True)
         # Default geometry as declared in main_window.ui, captured before any
@@ -188,6 +193,12 @@ class MainWindow(
         self._apply_button_aesthetics()
         self._apply_button_tooltips_and_states()
         self._update_edit_menu_state()
+        apply_windows_taskbar_icon(
+            self,
+            _ICON_DIR / "pymorgan.ico",
+            app_id="PyMORGAN.GUI",
+            display_name="PyMORGAN",
+        )
         if (
             "PYTEST_CURRENT_TEST" not in os.environ
             and os.environ.get("QT_QPA_PLATFORM", "").lower() != "offscreen"
@@ -1501,12 +1512,13 @@ class MainWindow(
         from PyQt6.QtCore import QSize
         from PyQt6.QtGui import QIcon
 
+        from .console import load_app_icon
         from .theme import is_dark_palette
 
         dark = is_dark_palette()
-        win_icon = _ICON_DIR / "pirate-hat.png"
-        if win_icon.exists():
-            self.setWindowIcon(QIcon(str(win_icon)))
+        app_icon = load_app_icon(_ICON_DIR / "pymorgan.ico", _ICON_DIR / "pirate-hat.png")
+        if not app_icon.isNull():
+            self.setWindowIcon(app_icon)
         btn_icons = _BUTTON_ICONS_DARK if dark else _BUTTON_ICONS
         for name, fname in btn_icons.items():
             widget = getattr(self, name, None)

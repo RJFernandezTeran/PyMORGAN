@@ -32,6 +32,15 @@ def main(argv: list[str] | None = None) -> int:
         install_fonts(quiet=False)
         return 0
 
+    try:
+        from .gui.console import hide_console, set_windows_app_id
+
+        set_windows_app_id("PyMORGAN.GUI")
+        if are_fonts_installed():
+            hide_console()
+    except Exception:
+        pass
+
     if not are_fonts_installed():
         print("[PyMORGAN] First-time startup: TeX Gyre Heros fonts not detected.")
         print("[PyMORGAN] Automatically configuring fonts into Matplotlib (2 passes)...")
