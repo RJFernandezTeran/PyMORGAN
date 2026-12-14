@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import pathlib
 import string
+from statistics import median as _py_median
 
 import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
@@ -60,6 +61,57 @@ def _get_probe(data, detector: int = 0) -> np.ndarray:
         d = int(np.clip(detector, 0, probe.shape[1] - 1))
         return probe[:, d]
     return probe
+
+
+def _detector_gap_mask(
+    axis: np.ndarray,
+    *,
+    factor: float = 1.8,
+    window: int = 3,
+) -> np.ndarray:
+    """Return a boolean mask flagging non-finite entries and detector-gap boundary pixels.
+
+    An interval ``|axis[k + 1] - axis[k]|`` is treated as a detector seam or
+    excised spectral cutout only when it exceeds ``factor`` times the larger of
+    the local median spacings immediately to its left and right (up to
+    ``window`` neighbouring intervals on each side). Comparing against local
+    neighbouring steps rather than the global median preserves smooth non-linear
+    dispersion axes (such as prism spectrographs) and stitched multi-grating
+    windows with differing pixel densities.
+    """
+    arr = np.asarray(axis, dtype=float).ravel()
+    n = arr.size
+    mask = ~np.isfinite(arr)
+    if n < 4:
+        return mask
+
+    dp = np.abs(np.diff(arr))
+    m = dp.size
+    is_gap = np.zeros(m, dtype=bool)
+    for k in range(m):
+        step = dp[k]
+        if not np.isfinite(step):
+            continue
+        left = dp[max(0, k - window) : k]
+        right = dp[k + 1 : min(m, k + 1 + window)]
+        left_fin = left[np.isfinite(left)].tolist()
+        right_fin = right[np.isfinite(right)].tolist()
+        refs: list[float] = []
+        if left_fin:
+            refs.append(float(_py_median(left_fin)))
+        if right_fin:
+            refs.append(float(_py_median(right_fin)))
+        if not refs:
+            continue
+        ref = max(refs)
+        if ref > 0.0 and step > factor * ref:
+            is_gap[k] = True
+
+    gap_idx = np.flatnonzero(is_gap)
+    if gap_idx.size:
+        mask[gap_idx] = True
+        mask[gap_idx + 1] = True
+    return mask
 
 
 def _z_label_style(label_style, units):
@@ -563,8 +615,8 @@ def plot_contour(
 
     Notes
     -----
-    Detector gaps (jumps in the probe axis larger than 1.5x the median spacing)
-    are masked so no contour is interpolated across them.
+    Detector gaps (abrupt jumps in the probe axis relative to local pixel
+    spacing) are masked so no contour is interpolated across them.
 
     Examples
     --------
@@ -627,15 +679,9 @@ def plot_contour(
     LCol = "k"
 
     if ProbeDir == "X":
-        grad = np.abs(np.gradient(X_l))
-        mask2D = np.tile(
-            grad > 1.5 * np.nanmedian(grad), (Zavg_C.shape[0], 1)
-        )
+        mask2D = np.tile(_detector_gap_mask(X_l), (Zavg_C.shape[0], 1))
     else:
-        grad = np.abs(np.gradient(Y_t))
-        mask2D = np.tile(
-            grad > 1.5 * np.nanmedian(grad), (Zavg_C.shape[1], 1)
-        ).T
+        mask2D = np.tile(_detector_gap_mask(Y_t), (Zavg_C.shape[1], 1)).T
     if np.ma.is_masked(Zavg_C):
         mask2D = mask2D | np.ma.getmaskarray(Zavg_C)
     if np.any(np.isnan(Zavg_C)):
@@ -1038,8 +1084,7 @@ def plot_surface(
     nw = int(getattr(s, "white_levels", 2) or 2)
     [cm_obj, _] = hlp.CalcCMAP(cmap_ID, NctrF, Nwhite=nw)
 
-    grad = np.abs(np.gradient(X_l))
-    mask2D = np.tile(grad > 1.5 * np.nanmedian(grad), (Zavg_C.shape[0], 1))
+    mask2D = np.tile(_detector_gap_mask(X_l), (Zavg_C.shape[0], 1))
     if np.ma.is_masked(Zavg_C):
         mask2D = mask2D | np.ma.getmaskarray(Zavg_C)
     if np.any(np.isnan(Zavg_C)):
@@ -1176,11 +1221,7 @@ def plot_noise_3d(
 
     # Mask out detector gaps (similar to plot_contour)
     probe_arr = _get_probe(data, detector)
-    grad = np.abs(np.gradient(probe_arr))
-    mask2D = np.tile(
-        grad > 1.5 * np.nanmedian(grad),
-        (noise_2d.shape[0], 1),
-    )
+    mask2D = np.tile(_detector_gap_mask(probe_arr), (noise_2d.shape[0], 1))
     if np.ma.is_masked(noise_2d):
         mask2D = mask2D | np.ma.getmaskarray(noise_2d)
     if np.any(np.isnan(noise_2d)):
@@ -1261,12 +1302,7 @@ def plot_noise_spectrum(
             y_avg[valid_cols] = np.nanmean(noise_2d[:, valid_cols], axis=0)
 
     X_l = _get_probe(data, detector)
-    if len(X_l) >= 2:
-        with np.errstate(divide="ignore", invalid="ignore"):
-            grad = np.abs(np.gradient(X_l))
-            cond = np.nan_to_num(grad > 1.5 * np.nanmedian(grad), nan=True)
-    else:
-        cond = np.zeros_like(X_l, dtype=bool)
+    cond = _detector_gap_mask(X_l)
     yplot = np.ma.masked_where(cond | np.isnan(X_l) | np.isnan(y_avg), y_avg)
 
     if secondary_axis is None and dualScale:
@@ -1567,7 +1603,7 @@ def plot_spectra(
     X_l = _get_probe(data, detector)
     SelTraces = plot_delays
 
-    cond = np.abs(np.gradient(X_l)) > 1.5 * np.nanmedian(np.abs(np.gradient(X_l)))
+    cond = _detector_gap_mask(X_l)
     mask2D = np.tile(cond, (Zavg_C.shape[0], 1))
     Zavg_C = np.ma.masked_where(mask2D, Zavg_C)
 
@@ -1834,10 +1870,7 @@ def plot_background(
     X_l = _get_probe(data, detector)
     yplot = np.asarray(data.bkg_avg)[:, detector]
 
-    with np.errstate(divide="ignore", invalid="ignore"):
-        grad = np.abs(np.gradient(X_l))
-        cond = grad > 1.5 * np.nanmedian(grad)
-        cond = np.nan_to_num(cond, nan=True)
+    cond = _detector_gap_mask(X_l)
     yplot = np.ma.masked_where(cond | np.isnan(X_l) | np.isnan(yplot), yplot)
 
     if created:
@@ -2623,7 +2656,7 @@ def plot_scan_spectra(
     n_bin = len(labels)
 
     # Mask large probe-axis gaps (e.g. detector seams), as in plot_spectra.
-    cond = np.abs(np.gradient(X_l)) > 1.5 * np.nanmedian(np.abs(np.gradient(X_l)))
+    cond = _detector_gap_mask(X_l)
 
     _, Plt_ID = hlp.find_nearest(Y_t, plot_delays, unique=True)
     n_pos = len(Plt_ID)
@@ -2809,7 +2842,7 @@ def plot_species_spectra(
     X_l = X_l[keep]
     Sfit = Sfit[keep, :]
 
-    cond = np.abs(np.gradient(X_l)) > 1.5 * np.nanmedian(np.abs(np.gradient(X_l)))
+    cond = _detector_gap_mask(X_l)
     mask2D = np.tile(cond, (Sfit.shape[1], 1)).T
     Sfit = np.ma.masked_where(mask2D, Sfit)
 

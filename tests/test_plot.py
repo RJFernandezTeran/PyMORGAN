@@ -435,3 +435,70 @@ def test_plot_steady_state_modes():
     assert np.isclose(np.nanmax(np.abs(res_norm.lines[0].get_ydata())), 1.0)
     assert np.isclose(np.nanmax(np.abs(res_norm.lines[1].get_ydata())), 1.0)
     plt.close("all")
+
+
+def test_detector_gap_mask_preserves_nonlinear_prism_dispersion():
+    """Smooth non-linear dispersion (e.g. prism spectrograph) must not be masked."""
+    from pymorgan.oneD.dataset import Dataset1D
+
+    idx = np.arange(480, dtype=float)
+    probe = 345.0 + 0.18 * idx + 435.0 * (idx / (idx.size - 1)) ** 3.2
+    delays = np.linspace(-1.0, 20.0, 25)
+    signal = (
+        np.exp(-np.maximum(delays, 0.0) / 5.0)[:, None]
+        * np.cos((probe - 550.0) / 70.0)[None, :]
+    )
+    units = {
+        "unitsL_lbl": "Wavelength",
+        "unitsL_ltx": "nm",
+        "unitsT_lbl": "Delay",
+        "unitsT_ltx": "ps",
+        "unitsZ_lbl": r"$\Delta$A",
+        "unitsZ_ltx": "mOD",
+    }
+    ds = Dataset1D(signal[:, :, None], delays, probe, units)
+
+    assert not np.any(P._detector_gap_mask(probe))
+
+    fig, ax = plt.subplots()
+    ds.plot_contour(ax=ax, quick=True)
+    mesh = ax.collections[0]
+    assert isinstance(mesh, QuadMesh)
+    mesh_arr = mesh.get_array()
+    assert not np.any(np.ma.getmaskarray(mesh_arr))
+    plt.close(fig)
+
+    fig, ax = plt.subplots()
+    ds.plot_spectra([float(delays[5])], ax=ax)
+    line = ax.get_lines()[0]
+    xdata = np.asarray(line.get_xdata(), dtype=float)
+    ydata = np.ma.asarray(line.get_ydata())
+    valid_x = xdata[~np.ma.getmaskarray(ydata)]
+    assert valid_x.size == probe.size
+    assert np.isclose(valid_x[-1], probe[-1])
+    plt.close(fig)
+
+
+def test_detector_gap_mask_seams_stitched_windows_and_nans():
+    """Verify masking of genuine gaps, stitched grating density changes, and NaN padding."""
+    # Genuine gap between two equal-spacing segments
+    probe_gap = np.concatenate([np.arange(400.0, 440.0, 1.0), np.arange(460.0, 500.0, 1.0)])
+    assert np.flatnonzero(P._detector_gap_mask(probe_gap)).tolist() == [39, 40]
+
+    # Seamless stitched dual-grating axis (density changes without an empty gap)
+    left = np.arange(80, dtype=float) * 1.8 + 1400.0
+    right = left[-1] + 0.75 + np.arange(120, dtype=float) * 0.67
+    probe_stitched = np.concatenate([left, right])
+    assert not np.any(P._detector_gap_mask(probe_stitched))
+
+    # Gapped dual-grating axis (density changes across an excised 16 cm^-1 gap)
+    right_gapped = left[-1] + 16.0 + np.arange(120, dtype=float) * 0.67
+    probe_gapped = np.concatenate([left, right_gapped])
+    assert np.flatnonzero(P._detector_gap_mask(probe_gapped)).tolist() == [79, 80]
+
+    # Trailing NaN padding must only mask the NaN entries, not the valid neighbour
+    probe_nan = np.concatenate([np.arange(30, dtype=float) + 500.0, np.full(10, np.nan)])
+    mask_nan = P._detector_gap_mask(probe_nan)
+    assert not np.any(mask_nan[:30])
+    assert np.all(mask_nan[30:])
+
