@@ -114,17 +114,17 @@ class ModernAboutDialog(QDialog):
                 }
                 QDialog#ModernAboutDialog QLabel#lblTitle {
                     color: #60a5fa;
-                    font-size: 20px;
+                    font-size: 15pt;
                     font-weight: bold;
                 }
                 QDialog#ModernAboutDialog QLabel#lblSubtitle {
                     color: #94a3b8;
-                    font-size: 12.5px;
+                    font-size: 9.5pt;
                     font-style: italic;
                 }
                 QDialog#ModernAboutDialog QLabel#lblDetails {
                     color: #e2e8f0;
-                    font-size: 12px;
+                    font-size: 9pt;
                     line-height: 1.4;
                 }
                 QDialog#ModernAboutDialog QPushButton {
@@ -134,7 +134,7 @@ class ModernAboutDialog(QDialog):
                     border-radius: 5px;
                     padding: 7px 12px;
                     font-weight: bold;
-                    font-size: 12px;
+                    font-size: 9pt;
                 }
                 QDialog#ModernAboutDialog QPushButton:hover {
                     background-color: #2563eb;
@@ -170,17 +170,17 @@ class ModernAboutDialog(QDialog):
                 }
                 QDialog#ModernAboutDialog QLabel#lblTitle {
                     color: #1d4ed8;
-                    font-size: 20px;
+                    font-size: 15pt;
                     font-weight: bold;
                 }
                 QDialog#ModernAboutDialog QLabel#lblSubtitle {
                     color: #475569;
-                    font-size: 12.5px;
+                    font-size: 9.5pt;
                     font-style: italic;
                 }
                 QDialog#ModernAboutDialog QLabel#lblDetails {
                     color: #1e293b;
-                    font-size: 12px;
+                    font-size: 9pt;
                     line-height: 1.4;
                 }
                 QDialog#ModernAboutDialog QPushButton {
@@ -190,7 +190,7 @@ class ModernAboutDialog(QDialog):
                     border-radius: 5px;
                     padding: 7px 12px;
                     font-weight: bold;
-                    font-size: 12px;
+                    font-size: 9pt;
                 }
                 QDialog#ModernAboutDialog QPushButton:hover {
                     background-color: #e2e8f0;
@@ -294,21 +294,21 @@ class ModernAboutDialog(QDialog):
         {github_badge}
         <hr style="border: 0; border-top: 1px solid {hr_color}; margin: 8px 0;">
 
-        <p style="color: {desc_color}; font-size: 11.5px; margin-top: 6px; margin-bottom: 6px;">
+        <p style="color: {desc_color}; font-size: 8.5pt; margin-top: 6px; margin-bottom: 6px;">
             {self._description}
         </p>
         """
 
         if self._ai_credit:
             body_html += f"""
-            <p style="color: {credit_color}; font-size: 10.5px; margin-top: 6px; margin-bottom: 0px;">
+            <p style="color: {credit_color}; font-size: 8pt; margin-top: 6px; margin-bottom: 0px;">
                 <em>{self._ai_credit}</em>
             </p>
             """
 
         if self._trademark_notice:
             body_html += f"""
-            <p style="color: {credit_color}; font-size: 9.5px; margin-top: 6px; margin-bottom: 0px;">
+            <p style="color: {credit_color}; font-size: 7pt; margin-top: 6px; margin-bottom: 0px;">
                 {self._trademark_notice}
             </p>
             """

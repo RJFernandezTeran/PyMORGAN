@@ -350,7 +350,7 @@ class Ui_MainWindow(object):
         self.gridLayout_2.setObjectName("gridLayout_2")
         self.PP_CtrPlot_btn = QtWidgets.QPushButton(parent=self.oneD_PlotsCuts_box)
         self.PP_CtrPlot_btn.setStyleSheet("font: bold;\n"
-"font-size: 12px;\n"
+"font-size: 9pt;\n"
 "color: white;\n"
 "background-color: DarkBlue\n"
 "")
@@ -358,7 +358,7 @@ class Ui_MainWindow(object):
         self.gridLayout_2.addWidget(self.PP_CtrPlot_btn, 0, 0, 1, 1)
         self.PP_kineticsPlot_btn = QtWidgets.QPushButton(parent=self.oneD_PlotsCuts_box)
         self.PP_kineticsPlot_btn.setStyleSheet("font: bold;\n"
-"font-size: 12px;\n"
+"font-size: 9pt;\n"
 "color: white;\n"
 "background-color: ForestGreen;\n"
 "")
@@ -366,7 +366,7 @@ class Ui_MainWindow(object):
         self.gridLayout_2.addWidget(self.PP_kineticsPlot_btn, 0, 1, 1, 1)
         self.PP_SurfPlot_btn = QtWidgets.QPushButton(parent=self.oneD_PlotsCuts_box)
         self.PP_SurfPlot_btn.setStyleSheet("font: bold;\n"
-"font-size: 12px;\n"
+"font-size: 9pt;\n"
 "color: white;\n"
 "background-color: DarkRed\n"
 "")
@@ -374,7 +374,7 @@ class Ui_MainWindow(object):
         self.gridLayout_2.addWidget(self.PP_SurfPlot_btn, 1, 0, 1, 1)
         self.PP_trSpecPlot_btn = QtWidgets.QPushButton(parent=self.oneD_PlotsCuts_box)
         self.PP_trSpecPlot_btn.setStyleSheet("font: bold;\n"
-"font-size: 12px;\n"
+"font-size: 9pt;\n"
 "color: white;\n"
 "background-color: RoyalBlue\n"
 "")
@@ -392,7 +392,7 @@ class Ui_MainWindow(object):
         self.ppCutsColumn.addWidget(self.oneD_PlotsCuts_box)
         self.PP_plotCounts_btn = QtWidgets.QPushButton(parent=self.PP_tab)
         self.PP_plotCounts_btn.setStyleSheet("font: bold;\n"
-"font-size: 12px;\n"
+"font-size: 9pt;\n"
 "color: white;\n"
 "background-color: #0284c7;\n"
 "")
@@ -411,7 +411,7 @@ class Ui_MainWindow(object):
         sizePolicy.setVerticalStretch(0)
         sizePolicy.setHeightForWidth(self.PP_ScanKinetics_btn.sizePolicy().hasHeightForWidth())
         self.PP_ScanKinetics_btn.setSizePolicy(sizePolicy)
-        self.PP_ScanKinetics_btn.setStyleSheet("font-size: 12px;\n"
+        self.PP_ScanKinetics_btn.setStyleSheet("font-size: 9pt;\n"
 "color: black;\n"
 "background-color: PaleGreen;\n"
 "")
@@ -442,7 +442,7 @@ class Ui_MainWindow(object):
         sizePolicy.setVerticalStretch(0)
         sizePolicy.setHeightForWidth(self.PP_ScanSpectra_btn.sizePolicy().hasHeightForWidth())
         self.PP_ScanSpectra_btn.setSizePolicy(sizePolicy)
-        self.PP_ScanSpectra_btn.setStyleSheet("font-size: 12px;\n"
+        self.PP_ScanSpectra_btn.setStyleSheet("font-size: 9pt;\n"
 "color: black;\n"
 "background-color: PaleTurquoise\n"
 "")
@@ -973,19 +973,19 @@ class Ui_MainWindow(object):
         self.twoD_plots_cuts_grid.setVerticalSpacing(3)
         self.twoD_plots_cuts_grid.setObjectName("twoD_plots_cuts_grid")
         self.twoD_contour_btn = QtWidgets.QPushButton(parent=self.twoD_PlotsCuts_box)
-        self.twoD_contour_btn.setStyleSheet("font: bold; font-size: 12px; color: white; background-color: DarkBlue")
+        self.twoD_contour_btn.setStyleSheet("font: bold; font-size: 9pt; color: white; background-color: DarkBlue")
         self.twoD_contour_btn.setObjectName("twoD_contour_btn")
         self.twoD_plots_cuts_grid.addWidget(self.twoD_contour_btn, 0, 0, 1, 1)
         self.twoD_kinetics_btn = QtWidgets.QPushButton(parent=self.twoD_PlotsCuts_box)
-        self.twoD_kinetics_btn.setStyleSheet("font: bold; font-size: 12px; color: white; background-color: ForestGreen;")
+        self.twoD_kinetics_btn.setStyleSheet("font: bold; font-size: 9pt; color: white; background-color: ForestGreen;")
         self.twoD_kinetics_btn.setObjectName("twoD_kinetics_btn")
         self.twoD_plots_cuts_grid.addWidget(self.twoD_kinetics_btn, 0, 1, 1, 1)
         self.twoD_surf_btn = QtWidgets.QPushButton(parent=self.twoD_PlotsCuts_box)
-        self.twoD_surf_btn.setStyleSheet("font: bold; font-size: 12px; color: white; background-color: DarkRed")
+        self.twoD_surf_btn.setStyleSheet("font: bold; font-size: 9pt; color: white; background-color: DarkRed")
         self.twoD_surf_btn.setObjectName("twoD_surf_btn")
         self.twoD_plots_cuts_grid.addWidget(self.twoD_surf_btn, 1, 0, 1, 1)
         self.twoD_slices_btn = QtWidgets.QPushButton(parent=self.twoD_PlotsCuts_box)
-        self.twoD_slices_btn.setStyleSheet("font: bold; font-size: 12px; color: white; background-color: RoyalBlue")
+        self.twoD_slices_btn.setStyleSheet("font: bold; font-size: 9pt; color: white; background-color: RoyalBlue")
         self.twoD_slices_btn.setObjectName("twoD_slices_btn")
         self.twoD_plots_cuts_grid.addWidget(self.twoD_slices_btn, 1, 1, 1, 1)
         self.twoD_include_ftir_chk = QtWidgets.QCheckBox(parent=self.twoD_PlotsCuts_box)
@@ -1654,19 +1654,19 @@ class Ui_MainWindow(object):
         self.cal_det1_pop_layout = QtWidgets.QHBoxLayout()
         self.cal_det1_pop_layout.setObjectName("cal_det1_pop_layout")
         self.cal_det1_btn_pop_raw = QtWidgets.QPushButton(parent=self.cal_det1_tab)
-        self.cal_det1_btn_pop_raw.setStyleSheet("font-size: 10px; font-weight: bold; padding: 2px 6px;")
+        self.cal_det1_btn_pop_raw.setStyleSheet("font-size: 7.5pt; font-weight: bold; padding: 2px 6px;")
         self.cal_det1_btn_pop_raw.setObjectName("cal_det1_btn_pop_raw")
         self.cal_det1_pop_layout.addWidget(self.cal_det1_btn_pop_raw)
         self.cal_det1_btn_pop_abs = QtWidgets.QPushButton(parent=self.cal_det1_tab)
-        self.cal_det1_btn_pop_abs.setStyleSheet("font-size: 10px; font-weight: bold; padding: 2px 6px;")
+        self.cal_det1_btn_pop_abs.setStyleSheet("font-size: 7.5pt; font-weight: bold; padding: 2px 6px;")
         self.cal_det1_btn_pop_abs.setObjectName("cal_det1_btn_pop_abs")
         self.cal_det1_pop_layout.addWidget(self.cal_det1_btn_pop_abs)
         self.cal_det1_btn_pop_ref = QtWidgets.QPushButton(parent=self.cal_det1_tab)
-        self.cal_det1_btn_pop_ref.setStyleSheet("font-size: 10px; font-weight: bold; padding: 2px 6px;")
+        self.cal_det1_btn_pop_ref.setStyleSheet("font-size: 7.5pt; font-weight: bold; padding: 2px 6px;")
         self.cal_det1_btn_pop_ref.setObjectName("cal_det1_btn_pop_ref")
         self.cal_det1_pop_layout.addWidget(self.cal_det1_btn_pop_ref)
         self.cal_det1_btn_pop_fit = QtWidgets.QPushButton(parent=self.cal_det1_tab)
-        self.cal_det1_btn_pop_fit.setStyleSheet("font-size: 10px; font-weight: bold; padding: 2px 6px;")
+        self.cal_det1_btn_pop_fit.setStyleSheet("font-size: 7.5pt; font-weight: bold; padding: 2px 6px;")
         self.cal_det1_btn_pop_fit.setObjectName("cal_det1_btn_pop_fit")
         self.cal_det1_pop_layout.addWidget(self.cal_det1_btn_pop_fit)
         self.cal_det1_layout.addLayout(self.cal_det1_pop_layout)
@@ -1678,19 +1678,19 @@ class Ui_MainWindow(object):
         self.cal_det2_pop_layout = QtWidgets.QHBoxLayout()
         self.cal_det2_pop_layout.setObjectName("cal_det2_pop_layout")
         self.cal_det2_btn_pop_raw = QtWidgets.QPushButton(parent=self.cal_det2_tab)
-        self.cal_det2_btn_pop_raw.setStyleSheet("font-size: 10px; font-weight: bold; padding: 2px 6px;")
+        self.cal_det2_btn_pop_raw.setStyleSheet("font-size: 7.5pt; font-weight: bold; padding: 2px 6px;")
         self.cal_det2_btn_pop_raw.setObjectName("cal_det2_btn_pop_raw")
         self.cal_det2_pop_layout.addWidget(self.cal_det2_btn_pop_raw)
         self.cal_det2_btn_pop_abs = QtWidgets.QPushButton(parent=self.cal_det2_tab)
-        self.cal_det2_btn_pop_abs.setStyleSheet("font-size: 10px; font-weight: bold; padding: 2px 6px;")
+        self.cal_det2_btn_pop_abs.setStyleSheet("font-size: 7.5pt; font-weight: bold; padding: 2px 6px;")
         self.cal_det2_btn_pop_abs.setObjectName("cal_det2_btn_pop_abs")
         self.cal_det2_pop_layout.addWidget(self.cal_det2_btn_pop_abs)
         self.cal_det2_btn_pop_ref = QtWidgets.QPushButton(parent=self.cal_det2_tab)
-        self.cal_det2_btn_pop_ref.setStyleSheet("font-size: 10px; font-weight: bold; padding: 2px 6px;")
+        self.cal_det2_btn_pop_ref.setStyleSheet("font-size: 7.5pt; font-weight: bold; padding: 2px 6px;")
         self.cal_det2_btn_pop_ref.setObjectName("cal_det2_btn_pop_ref")
         self.cal_det2_pop_layout.addWidget(self.cal_det2_btn_pop_ref)
         self.cal_det2_btn_pop_fit = QtWidgets.QPushButton(parent=self.cal_det2_tab)
-        self.cal_det2_btn_pop_fit.setStyleSheet("font-size: 10px; font-weight: bold; padding: 2px 6px;")
+        self.cal_det2_btn_pop_fit.setStyleSheet("font-size: 7.5pt; font-weight: bold; padding: 2px 6px;")
         self.cal_det2_btn_pop_fit.setObjectName("cal_det2_btn_pop_fit")
         self.cal_det2_pop_layout.addWidget(self.cal_det2_btn_pop_fit)
         self.cal_det2_layout.addLayout(self.cal_det2_pop_layout)
@@ -1702,19 +1702,19 @@ class Ui_MainWindow(object):
         self.cal_pump_pop_layout = QtWidgets.QHBoxLayout()
         self.cal_pump_pop_layout.setObjectName("cal_pump_pop_layout")
         self.cal_pump_btn_pop_raw = QtWidgets.QPushButton(parent=self.cal_pump_tab)
-        self.cal_pump_btn_pop_raw.setStyleSheet("font-size: 10px; font-weight: bold; padding: 2px 6px;")
+        self.cal_pump_btn_pop_raw.setStyleSheet("font-size: 7.5pt; font-weight: bold; padding: 2px 6px;")
         self.cal_pump_btn_pop_raw.setObjectName("cal_pump_btn_pop_raw")
         self.cal_pump_pop_layout.addWidget(self.cal_pump_btn_pop_raw)
         self.cal_pump_btn_pop_abs = QtWidgets.QPushButton(parent=self.cal_pump_tab)
-        self.cal_pump_btn_pop_abs.setStyleSheet("font-size: 10px; font-weight: bold; padding: 2px 6px;")
+        self.cal_pump_btn_pop_abs.setStyleSheet("font-size: 7.5pt; font-weight: bold; padding: 2px 6px;")
         self.cal_pump_btn_pop_abs.setObjectName("cal_pump_btn_pop_abs")
         self.cal_pump_pop_layout.addWidget(self.cal_pump_btn_pop_abs)
         self.cal_pump_btn_pop_ref = QtWidgets.QPushButton(parent=self.cal_pump_tab)
-        self.cal_pump_btn_pop_ref.setStyleSheet("font-size: 10px; font-weight: bold; padding: 2px 6px;")
+        self.cal_pump_btn_pop_ref.setStyleSheet("font-size: 7.5pt; font-weight: bold; padding: 2px 6px;")
         self.cal_pump_btn_pop_ref.setObjectName("cal_pump_btn_pop_ref")
         self.cal_pump_pop_layout.addWidget(self.cal_pump_btn_pop_ref)
         self.cal_pump_btn_pop_fit = QtWidgets.QPushButton(parent=self.cal_pump_tab)
-        self.cal_pump_btn_pop_fit.setStyleSheet("font-size: 10px; font-weight: bold; padding: 2px 6px;")
+        self.cal_pump_btn_pop_fit.setStyleSheet("font-size: 7.5pt; font-weight: bold; padding: 2px 6px;")
         self.cal_pump_btn_pop_fit.setObjectName("cal_pump_btn_pop_fit")
         self.cal_pump_pop_layout.addWidget(self.cal_pump_btn_pop_fit)
         self.cal_pump_layout.addLayout(self.cal_pump_pop_layout)

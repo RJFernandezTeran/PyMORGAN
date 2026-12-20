@@ -25,6 +25,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from .theme import ensure_point_size_font
+
 
 class ProcessingHistoryDialog(QDialog):
     """Inspect processing steps, revert to any step, or export Python/Recipe."""
@@ -70,6 +72,7 @@ class ProcessingHistoryDialog(QDialog):
         self.params_view.setReadOnly(True)
         mono = QFont("Consolas" if hasattr(QFont, "Monospace") else "")
         mono.setStyleHint(QFont.StyleHint.Monospace)
+        mono = ensure_point_size_font(mono)
         self.params_view.setFont(mono)
         left_lay.addWidget(self.params_view, 1)
         splitter.addWidget(left)

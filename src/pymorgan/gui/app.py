@@ -296,6 +296,9 @@ def main(argv: list[str] | None = None) -> int:
     from PyQt6.QtWidgets import QApplication, QStyleFactory
 
     app = QApplication.instance() or QApplication(args)
+    from .theme import ensure_point_size_font, install_qfont_pointsize_guard
+
+    install_qfont_pointsize_guard(app)
     install_gui_excepthook("PyMORGAN")
     from .console import apply_windows_taskbar_icon, load_app_icon
 
@@ -343,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
                 splash = QSplashScreen(pix)
                 if not _app_icon.isNull():
                     splash.setWindowIcon(_app_icon)
-                font = splash.font()
+                font = ensure_point_size_font(splash.font())
                 font.setPointSize(10)
                 font.setBold(True)
                 splash.setFont(font)

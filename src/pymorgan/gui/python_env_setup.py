@@ -655,12 +655,12 @@ def open_local_python_setup_dialog(parent=None) -> None:
                 border: 1px solid #475569;
                 border-radius: 5px;
                 padding: 5px 8px;
-                font-size: 12px;
+                font-size: 9pt;
             }
             QDialog#LocalPythonSetupDialog QRadioButton,
             QDialog#LocalPythonSetupDialog QCheckBox {
                 color: #e2e8f0;
-                font-size: 12px;
+                font-size: 9pt;
                 spacing: 6px;
             }
             QDialog#LocalPythonSetupDialog QTextEdit {
@@ -669,7 +669,7 @@ def open_local_python_setup_dialog(parent=None) -> None:
                 border: 1px solid #334155;
                 border-radius: 6px;
                 font-family: Consolas, 'Courier New', monospace;
-                font-size: 11.5px;
+                font-size: 8.5pt;
                 padding: 6px;
             }
             QDialog#LocalPythonSetupDialog QPushButton {
@@ -679,7 +679,7 @@ def open_local_python_setup_dialog(parent=None) -> None:
                 border-radius: 6px;
                 padding: 6px 14px;
                 font-weight: bold;
-                font-size: 12px;
+                font-size: 9pt;
             }
             QDialog#LocalPythonSetupDialog QPushButton:hover {
                 background-color: #334155;
@@ -730,12 +730,12 @@ def open_local_python_setup_dialog(parent=None) -> None:
                 border: 1px solid #94a3b8;
                 border-radius: 5px;
                 padding: 5px 8px;
-                font-size: 12px;
+                font-size: 9pt;
             }
             QDialog#LocalPythonSetupDialog QRadioButton,
             QDialog#LocalPythonSetupDialog QCheckBox {
                 color: #1e293b;
-                font-size: 12px;
+                font-size: 9pt;
                 spacing: 6px;
             }
             QDialog#LocalPythonSetupDialog QTextEdit {
@@ -744,7 +744,7 @@ def open_local_python_setup_dialog(parent=None) -> None:
                 border: 1px solid #cbd5e1;
                 border-radius: 6px;
                 font-family: Consolas, 'Courier New', monospace;
-                font-size: 11.5px;
+                font-size: 8.5pt;
                 padding: 6px;
             }
             QDialog#LocalPythonSetupDialog QPushButton {
@@ -754,7 +754,7 @@ def open_local_python_setup_dialog(parent=None) -> None:
                 border-radius: 6px;
                 padding: 6px 14px;
                 font-weight: bold;
-                font-size: 12px;
+                font-size: 9pt;
             }
             QDialog#LocalPythonSetupDialog QPushButton:hover {
                 background-color: #e2e8f0;
@@ -791,7 +791,7 @@ def open_local_python_setup_dialog(parent=None) -> None:
     muted_color = "#94a3b8" if dark else "#475569"
 
     lbl_title = QLabel("Use PyMORGAN & PyRATE-TA in Your Own Python Environment")
-    lbl_title.setStyleSheet(f"font-size: 15px; font-weight: bold; color: {title_color};")
+    lbl_title.setStyleSheet(f"font-size: 11.5pt; font-weight: bold; color: {title_color};")
     layout.addWidget(lbl_title)
 
     lbl_sub = QLabel(
@@ -800,7 +800,7 @@ def open_local_python_setup_dialog(parent=None) -> None:
         "in Jupyter Notebooks, VS Code, Spyder, or terminal scripts."
     )
     lbl_sub.setWordWrap(True)
-    lbl_sub.setStyleSheet(f"font-size: 12px; color: {muted_color};")
+    lbl_sub.setStyleSheet(f"font-size: 9pt; color: {muted_color};")
     layout.addWidget(lbl_sub)
 
     # 1. Environment selector box

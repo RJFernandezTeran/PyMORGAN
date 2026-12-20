@@ -16,6 +16,9 @@ def main(argv: list[str] | None = None) -> int:
 
     set_windows_app_id("PyMORGAN.Settings")
     app = QApplication.instance() or QApplication(args)
+    from .theme import install_qfont_pointsize_guard
+
+    install_qfont_pointsize_guard(app)
 
     import pymorgan as pm
 

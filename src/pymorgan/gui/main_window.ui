@@ -742,7 +742,7 @@ background-color: DarkSlateGray
                    </property>
                    <property name="styleSheet">
                     <string notr="true">font: bold;
-font-size: 12px;
+font-size: 9pt;
 color: white;
 background-color: DarkBlue
 </string>
@@ -759,7 +759,7 @@ background-color: DarkBlue
                    </property>
                    <property name="styleSheet">
                     <string notr="true">font: bold;
-font-size: 12px;
+font-size: 9pt;
 color: white;
 background-color: ForestGreen;
 </string>
@@ -776,7 +776,7 @@ background-color: ForestGreen;
                    </property>
                    <property name="styleSheet">
                     <string notr="true">font: bold;
-font-size: 12px;
+font-size: 9pt;
 color: white;
 background-color: DarkRed
 </string>
@@ -793,7 +793,7 @@ background-color: DarkRed
                    </property>
                    <property name="styleSheet">
                     <string notr="true">font: bold;
-font-size: 12px;
+font-size: 9pt;
 color: white;
 background-color: RoyalBlue
 </string>
@@ -834,7 +834,7 @@ font: bold</string>
                  </property>
                  <property name="styleSheet">
                   <string notr="true">font: bold;
-font-size: 12px;
+font-size: 9pt;
 color: white;
 background-color: #0284c7;
 </string>
@@ -874,7 +874,7 @@ background-color: #0284c7;
                     <string>Plot kinetics for individual scans (or binned groups of scans)</string>
                    </property>
                    <property name="styleSheet">
-                    <string notr="true">font-size: 12px;
+                    <string notr="true">font-size: 9pt;
 color: black;
 background-color: PaleGreen;
 </string>
@@ -928,7 +928,7 @@ background-color: PaleGreen;
                     <string>Plot spectra for individual scans (or binned groups of scans)</string>
                    </property>
                    <property name="styleSheet">
-                    <string notr="true">font-size: 12px;
+                    <string notr="true">font-size: 9pt;
 color: black;
 background-color: PaleTurquoise
 </string>
@@ -2460,7 +2460,7 @@ The magnitude sets the smoothing window width.</string>
                      <item row="0" column="0">
                       <widget class="QPushButton" name="twoD_contour_btn">
                        <property name="styleSheet">
-                        <string notr="true">font: bold; font-size: 12px; color: white; background-color: DarkBlue</string>
+                        <string notr="true">font: bold; font-size: 9pt; color: white; background-color: DarkBlue</string>
                        </property>
                        <property name="text">
                         <string>Contour plot</string>
@@ -2470,7 +2470,7 @@ The magnitude sets the smoothing window width.</string>
                      <item row="0" column="1">
                       <widget class="QPushButton" name="twoD_kinetics_btn">
                        <property name="styleSheet">
-                        <string notr="true">font: bold; font-size: 12px; color: white; background-color: ForestGreen;</string>
+                        <string notr="true">font: bold; font-size: 9pt; color: white; background-color: ForestGreen;</string>
                        </property>
                        <property name="text">
                         <string>Plot Kinetics</string>
@@ -2480,7 +2480,7 @@ The magnitude sets the smoothing window width.</string>
                      <item row="1" column="0">
                       <widget class="QPushButton" name="twoD_surf_btn">
                        <property name="styleSheet">
-                        <string notr="true">font: bold; font-size: 12px; color: white; background-color: DarkRed</string>
+                        <string notr="true">font: bold; font-size: 9pt; color: white; background-color: DarkRed</string>
                        </property>
                        <property name="text">
                         <string>3D surface plot</string>
@@ -2490,7 +2490,7 @@ The magnitude sets the smoothing window width.</string>
                      <item row="1" column="1">
                       <widget class="QPushButton" name="twoD_slices_btn">
                        <property name="styleSheet">
-                        <string notr="true">font: bold; font-size: 12px; color: white; background-color: RoyalBlue</string>
+                        <string notr="true">font: bold; font-size: 9pt; color: white; background-color: RoyalBlue</string>
                        </property>
                        <property name="text">
                         <string>Plot Slices</string>
@@ -4194,25 +4194,25 @@ The magnitude sets the smoothing window width.</string>
                   <item>
                    <widget class="QPushButton" name="cal_det1_btn_pop_raw">
                     <property name="text"><string>🔍 Raw Intensities</string></property>
-                    <property name="styleSheet"><string notr="true">font-size: 10px; font-weight: bold; padding: 2px 6px;</string></property>
+                    <property name="styleSheet"><string notr="true">font-size: 7.5pt; font-weight: bold; padding: 2px 6px;</string></property>
                    </widget>
                   </item>
                   <item>
                    <widget class="QPushButton" name="cal_det1_btn_pop_abs">
                     <property name="text"><string>🔍 Absorbance</string></property>
-                    <property name="styleSheet"><string notr="true">font-size: 10px; font-weight: bold; padding: 2px 6px;</string></property>
+                    <property name="styleSheet"><string notr="true">font-size: 7.5pt; font-weight: bold; padding: 2px 6px;</string></property>
                    </widget>
                   </item>
                   <item>
                    <widget class="QPushButton" name="cal_det1_btn_pop_ref">
                     <property name="text"><string>🔍 Reference Fit</string></property>
-                    <property name="styleSheet"><string notr="true">font-size: 10px; font-weight: bold; padding: 2px 6px;</string></property>
+                    <property name="styleSheet"><string notr="true">font-size: 7.5pt; font-weight: bold; padding: 2px 6px;</string></property>
                    </widget>
                   </item>
                   <item>
                    <widget class="QPushButton" name="cal_det1_btn_pop_fit">
                     <property name="text"><string>🔍 Calibration Fit</string></property>
-                    <property name="styleSheet"><string notr="true">font-size: 10px; font-weight: bold; padding: 2px 6px;</string></property>
+                    <property name="styleSheet"><string notr="true">font-size: 7.5pt; font-weight: bold; padding: 2px 6px;</string></property>
                    </widget>
                   </item>
                  </layout>
@@ -4229,25 +4229,25 @@ The magnitude sets the smoothing window width.</string>
                   <item>
                    <widget class="QPushButton" name="cal_det2_btn_pop_raw">
                     <property name="text"><string>🔍 Raw Intensities</string></property>
-                    <property name="styleSheet"><string notr="true">font-size: 10px; font-weight: bold; padding: 2px 6px;</string></property>
+                    <property name="styleSheet"><string notr="true">font-size: 7.5pt; font-weight: bold; padding: 2px 6px;</string></property>
                    </widget>
                   </item>
                   <item>
                    <widget class="QPushButton" name="cal_det2_btn_pop_abs">
                     <property name="text"><string>🔍 Absorbance</string></property>
-                    <property name="styleSheet"><string notr="true">font-size: 10px; font-weight: bold; padding: 2px 6px;</string></property>
+                    <property name="styleSheet"><string notr="true">font-size: 7.5pt; font-weight: bold; padding: 2px 6px;</string></property>
                    </widget>
                   </item>
                   <item>
                    <widget class="QPushButton" name="cal_det2_btn_pop_ref">
                     <property name="text"><string>🔍 Reference Fit</string></property>
-                    <property name="styleSheet"><string notr="true">font-size: 10px; font-weight: bold; padding: 2px 6px;</string></property>
+                    <property name="styleSheet"><string notr="true">font-size: 7.5pt; font-weight: bold; padding: 2px 6px;</string></property>
                    </widget>
                   </item>
                   <item>
                    <widget class="QPushButton" name="cal_det2_btn_pop_fit">
                     <property name="text"><string>🔍 Calibration Fit</string></property>
-                    <property name="styleSheet"><string notr="true">font-size: 10px; font-weight: bold; padding: 2px 6px;</string></property>
+                    <property name="styleSheet"><string notr="true">font-size: 7.5pt; font-weight: bold; padding: 2px 6px;</string></property>
                    </widget>
                   </item>
                  </layout>
@@ -4264,25 +4264,25 @@ The magnitude sets the smoothing window width.</string>
                   <item>
                    <widget class="QPushButton" name="cal_pump_btn_pop_raw">
                     <property name="text"><string>🔍 Raw Intensities</string></property>
-                    <property name="styleSheet"><string notr="true">font-size: 10px; font-weight: bold; padding: 2px 6px;</string></property>
+                    <property name="styleSheet"><string notr="true">font-size: 7.5pt; font-weight: bold; padding: 2px 6px;</string></property>
                    </widget>
                   </item>
                   <item>
                    <widget class="QPushButton" name="cal_pump_btn_pop_abs">
                     <property name="text"><string>🔍 Absorbance</string></property>
-                    <property name="styleSheet"><string notr="true">font-size: 10px; font-weight: bold; padding: 2px 6px;</string></property>
+                    <property name="styleSheet"><string notr="true">font-size: 7.5pt; font-weight: bold; padding: 2px 6px;</string></property>
                    </widget>
                   </item>
                   <item>
                    <widget class="QPushButton" name="cal_pump_btn_pop_ref">
                     <property name="text"><string>🔍 Reference Fit</string></property>
-                    <property name="styleSheet"><string notr="true">font-size: 10px; font-weight: bold; padding: 2px 6px;</string></property>
+                    <property name="styleSheet"><string notr="true">font-size: 7.5pt; font-weight: bold; padding: 2px 6px;</string></property>
                    </widget>
                   </item>
                   <item>
                    <widget class="QPushButton" name="cal_pump_btn_pop_fit">
                     <property name="text"><string>🔍 Calibration Fit</string></property>
-                    <property name="styleSheet"><string notr="true">font-size: 10px; font-weight: bold; padding: 2px 6px;</string></property>
+                    <property name="styleSheet"><string notr="true">font-size: 7.5pt; font-weight: bold; padding: 2px 6px;</string></property>
                    </widget>
                   </item>
                  </layout>

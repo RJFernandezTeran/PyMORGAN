@@ -774,13 +774,13 @@ class KuboDialog(QDialog):
         kpi_grid = QGridLayout(kpi_grp)
 
         self.lbl_r2 = QLabel("R²: —")
-        self.lbl_r2.setStyleSheet("font-weight: bold; font-size: 13px; color: #16a34a;")
+        self.lbl_r2.setStyleSheet("font-weight: bold; font-size: 10pt; color: #16a34a;")
         self.lbl_rmse = QLabel("RMSE: —")
-        self.lbl_rmse.setStyleSheet("font-weight: bold; font-size: 13px; color: #1e293b;")
+        self.lbl_rmse.setStyleSheet("font-weight: bold; font-size: 10pt; color: #1e293b;")
         self.lbl_chi2 = QLabel("Reduced χ²_ν: —")
-        self.lbl_chi2.setStyleSheet("font-weight: bold; font-size: 13px; color: #2563eb;")
+        self.lbl_chi2.setStyleSheet("font-weight: bold; font-size: 10pt; color: #2563eb;")
         self.lbl_perf = QLabel("Evals / Time: —")
-        self.lbl_perf.setStyleSheet("font-weight: bold; font-size: 12px; color: #475569;")
+        self.lbl_perf.setStyleSheet("font-weight: bold; font-size: 9pt; color: #475569;")
 
         kpi_grid.addWidget(self.lbl_r2, 0, 0)
         kpi_grid.addWidget(self.lbl_rmse, 0, 1)
@@ -811,7 +811,7 @@ class KuboDialog(QDialog):
             "SIGN > −1 indicates well-determined parameters; SIGN < −2 warns of strong parameter collinearity (e.g. Δ₁·τc product in fast modulation)."
         )
         note_lbl.setWordWrap(True)
-        note_lbl.setStyleSheet("color: #64748b; font-size: 11px;")
+        note_lbl.setStyleSheet("color: #64748b; font-size: 8.5pt;")
         diag_layout.addWidget(note_lbl)
 
         exp_row = QHBoxLayout()

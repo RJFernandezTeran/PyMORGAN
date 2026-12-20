@@ -137,6 +137,9 @@ class MainWindow(
     def __init__(self, *, init_rootdir: bool = True):
         super().__init__()
         from .console import apply_windows_taskbar_icon, load_app_icon
+        from .theme import install_qfont_pointsize_guard
+
+        install_qfont_pointsize_guard()
 
         _pm_icon = load_app_icon(_ICON_DIR / "pymorgan.ico", _ICON_DIR / "pirate-hat.png")
         if not _pm_icon.isNull():
@@ -365,7 +368,7 @@ class MainWindow(
             dark_text: str,
             dark_border: str,
             dark_hover: str,
-            font_size: str = "11px",
+            font_size: str = "8.5pt",
         ) -> str:
             # A disabled button keeps its per-button colours unless the sheet
             # says otherwise, so every style ends with a neutral grey
@@ -392,7 +395,7 @@ class MainWindow(
             d_bg: str,
             d_txt: str,
             d_border: str,
-            font_size: str = "11px",
+            font_size: str = "8.5pt",
         ) -> str:
             if dark:
                 return (
@@ -414,14 +417,14 @@ class MainWindow(
         def order_toggle_style() -> str:
             if dark:
                 return (
-                    "QPushButton { font-weight: bold; font-size: 14px; color: #e2e8f0; background-color: #1e293b; border: 1px solid #334155; border-radius: 4px; padding: 0px; }"
+                    "QPushButton { font-weight: bold; font-size: 10.5pt; color: #e2e8f0; background-color: #1e293b; border: 1px solid #334155; border-radius: 4px; padding: 0px; }"
                     "QPushButton:hover:enabled { background-color: #334155; color: #f8fafc; }"
                     "QPushButton:checked { color: #7dd3fc; background-color: #0c4a6e; border: 1px solid #0284c7; }"
                     "QPushButton:checked:hover:enabled { background-color: #0284c7; color: #ffffff; }"
                     f"QPushButton:disabled {{ color: {_DISABLED_DARK_FG}; background-color: {_DISABLED_DARK_BG}; border: 1px solid {_DISABLED_DARK_BORDER}; }}"
                 )
             return (
-                "QPushButton { font-weight: bold; font-size: 14px; color: #1e293b; background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0px; }"
+                "QPushButton { font-weight: bold; font-size: 10.5pt; color: #1e293b; background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0px; }"
                 "QPushButton:hover:enabled { background-color: #e2e8f0; color: #0f172a; }"
                 "QPushButton:checked { color: #0369a1; background-color: #e0f2fe; border: 1px solid #7dd3fc; }"
                 "QPushButton:checked:hover:enabled { background-color: #bae6fd; color: #0369a1; }"
@@ -431,14 +434,14 @@ class MainWindow(
         def crop_toggle_style() -> str:
             if dark:
                 return (
-                    "QPushButton { font-weight: bold; font-size: 14px; color: #e2e8f0; background-color: #1e293b; border: 1px solid #334155; border-radius: 4px; padding: 0px; }"
+                    "QPushButton { font-weight: bold; font-size: 10.5pt; color: #e2e8f0; background-color: #1e293b; border: 1px solid #334155; border-radius: 4px; padding: 0px; }"
                     "QPushButton:hover:enabled { background-color: #334155; color: #f8fafc; }"
                     "QPushButton:checked { color: #fde68a; background-color: #92400e; border: 1px solid #f59e0b; }"
                     "QPushButton:checked:hover:enabled { background-color: #d97706; color: #ffffff; }"
                     f"QPushButton:disabled {{ color: {_DISABLED_DARK_FG}; background-color: {_DISABLED_DARK_BG}; border: 1px solid {_DISABLED_DARK_BORDER}; }}"
                 )
             return (
-                "QPushButton { font-weight: bold; font-size: 14px; color: #1e293b; background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0px; }"
+                "QPushButton { font-weight: bold; font-size: 10.5pt; color: #1e293b; background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0px; }"
                 "QPushButton:hover:enabled { background-color: #e2e8f0; color: #0f172a; }"
                 "QPushButton:checked { color: #9a3412; background-color: #fef3c7; border: 1px solid #f59e0b; }"
                 "QPushButton:checked:hover:enabled { background-color: #fde68a; color: #7c2d12; }"
@@ -451,7 +454,7 @@ class MainWindow(
 
         s = pm.get_settings()
 
-        def ss_style(color_spec: str, font_size: str = "11px") -> str:
+        def ss_style(color_spec: str, font_size: str = "8.5pt") -> str:
             try:
                 r, g, b = to_rgb(color_spec)
             except Exception:
@@ -521,7 +524,7 @@ class MainWindow(
                 "#38bdf8",
                 "#0284c7",
                 "#0369a1",
-                "12px",
+                "9pt",
             ),
             "twoD_contour_btn": style(
                 "#d6eaf8",
@@ -532,7 +535,7 @@ class MainWindow(
                 "#38bdf8",
                 "#0284c7",
                 "#0369a1",
-                "12px",
+                "9pt",
             ),
             # 2. Plot Kinetics: Forest Green (Light: Mint tint, Dark: Emerald Slate with Mint text)
             "PP_kineticsPlot_btn": style(
@@ -544,7 +547,7 @@ class MainWindow(
                 "#6ee7b7",
                 "#059669",
                 "#047857",
-                "12px",
+                "9pt",
             ),
             "twoD_kinetics_btn": style(
                 "#d5f5e3",
@@ -555,7 +558,7 @@ class MainWindow(
                 "#6ee7b7",
                 "#059669",
                 "#047857",
-                "12px",
+                "9pt",
             ),
             "twoD_plot_sd_kinetics_btn": style(
                 "#d5f5e3",
@@ -577,7 +580,7 @@ class MainWindow(
                 "#fca5a5",
                 "#dc2626",
                 "#b91c1c",
-                "12px",
+                "9pt",
             ),
             "twoD_surf_btn": style(
                 "#fadbd8",
@@ -588,7 +591,7 @@ class MainWindow(
                 "#fca5a5",
                 "#dc2626",
                 "#b91c1c",
-                "12px",
+                "9pt",
             ),
             # 4. Plot Spectra / Slices: Royal Blue (Light: Soft Royal tint, Dark: Indigo Slate with Blue text)
             "PP_trSpecPlot_btn": style(
@@ -600,7 +603,7 @@ class MainWindow(
                 "#93c5fd",
                 "#3b82f6",
                 "#1d4ed8",
-                "12px",
+                "9pt",
             ),
             "twoD_slices_btn": style(
                 "#ebf5fb",
@@ -611,7 +614,7 @@ class MainWindow(
                 "#93c5fd",
                 "#3b82f6",
                 "#1d4ed8",
-                "12px",
+                "9pt",
             ),
             # --- 1D Preprocess & Utility Buttons ---
             "PP_reloadData_btn": style(

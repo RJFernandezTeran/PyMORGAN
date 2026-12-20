@@ -18,6 +18,29 @@ never depends on Qt.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from PyQt6.QtGui import QFont
+    from PyQt6.QtWidgets import QApplication
+
+__all__ = [
+    "LIGHT_BG",
+    "LIGHT_FG",
+    "DARK_BG",
+    "DARK_FG",
+    "DARK_TRACE_MAP",
+    "dark_trace_color",
+    "base_line_color",
+    "adapt_axes_traces",
+    "is_dark_palette",
+    "dark_palette",
+    "dark_tab_stylesheet",
+    "style_figure",
+    "ensure_point_size_font",
+    "install_qfont_pointsize_guard",
+]
+
 # Embedded-canvas colours. Light mode matches the .mplstyle default (white
 # figure, black foreground); dark mode is a neutral charcoal with light ink.
 LIGHT_BG = "white"
@@ -301,3 +324,122 @@ def style_figure(
             if leg.get_title() is not None:
                 leg.get_title().set_color(a_fg)
     return fig
+
+
+def ensure_point_size_font(
+    font: QFont,
+    *,
+    fallback_pt: float = 9.0,
+    dpi: float | None = None,
+) -> QFont:
+    """Return a copy of ``font`` guaranteed to have a positive point size.
+
+    Qt6 emits ``QFont::setPointSize: Point size <= 0 (-1), must be greater than 0``
+    whenever code clones a pixel-sized font (e.g. from ``font-size: XXpx`` QSS)
+    and calls ``setPointSize(font.pointSize())``, or when ``Ctrl + Wheel`` zooms a
+    pixel-sized text editor. If ``font`` already has ``pointSizeF() > 0``, a clone
+    is returned unchanged; otherwise ``pixelSize()`` is converted to points using
+    ``dpi`` (or the primary screen's logical DPI, defaulting to ``96.0``).
+    """
+    from PyQt6.QtGui import QFont as _QFont
+    from PyQt6.QtGui import QGuiApplication
+
+    out = _QFont(font)
+    if out.pointSizeF() > 0:
+        return out
+
+    eff_dpi: float
+    if dpi is not None and dpi > 0:
+        eff_dpi = float(dpi)
+    else:
+        screen = QGuiApplication.primaryScreen()
+        screen_dpi = screen.logicalDotsPerInch() if screen is not None else 0.0
+        eff_dpi = float(screen_dpi) if screen_dpi > 0 else 96.0
+
+    px = out.pixelSize()
+    if px > 0:
+        pt = max(1.0, round(px * 72.0 / eff_dpi, 2))
+    else:
+        pt = max(1.0, float(fallback_pt))
+    out.setPointSizeF(pt)
+    return out
+
+
+def install_qfont_pointsize_guard(app: QApplication | None = None) -> None:
+    """Normalize ``app.font()`` and guard text-editor ``Ctrl + Wheel`` events.
+
+    Idempotently installs an application-level event filter (referenced on
+    ``app._pymorgan_qfont_wheel_guard`` so PyQt6 cannot garbage-collect it) that:
+
+    * upgrades pixel-sized fonts on ``QTextEdit`` / ``QTextBrowser`` /
+      ``QPlainTextEdit`` (and their viewports) to point-sized fonts before Qt's
+      C++ ``zoomIn`` handler runs,
+    * consumes ``Ctrl + Wheel`` if an active pixel-sized stylesheet still forces
+      ``pointSize() <= 0`` after ``setFont(...)``, and
+    * floors ``Ctrl + Wheel`` zoom-out at ``6pt`` so repeated scrolling cannot
+      underflow the point size to ``<= 0``.
+    """
+    from PyQt6.QtCore import QEvent, QObject, Qt
+    from PyQt6.QtWidgets import QApplication as _QApplication
+    from PyQt6.QtWidgets import QPlainTextEdit, QTextEdit
+
+    app = app or _QApplication.instance()
+    if app is None:
+        return
+
+    app.setFont(ensure_point_size_font(app.font()))
+
+    if getattr(app, "_pymorgan_qfont_wheel_guard", None) is not None:
+        return
+
+    class _QFontPointSizeWheelGuard(QObject):
+        def eventFilter(self, obj, event) -> bool:
+            if event is None or event.type() != QEvent.Type.Wheel:
+                return False
+            if not bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier):
+                return False
+
+            if isinstance(obj, (QTextEdit, QPlainTextEdit)):
+                editor = obj
+            elif obj is not None and isinstance(obj.parent(), (QTextEdit, QPlainTextEdit)):
+                editor = obj.parent()
+            else:
+                return False
+
+            f = editor.font()
+            if f.pointSizeF() <= 0 or f.pointSize() <= 0:
+                editor.setFont(ensure_point_size_font(f))
+
+            vp = editor.viewport()
+            if vp is not None:
+                vf = vp.font()
+                if vf.pointSizeF() <= 0 or vf.pointSize() <= 0:
+                    vp.setFont(ensure_point_size_font(vf))
+
+            eff_font = editor.font()
+            vp_font = vp.font() if vp is not None else eff_font
+            if (
+                eff_font.pointSizeF() <= 0
+                or eff_font.pointSize() <= 0
+                or vp_font.pointSizeF() <= 0
+                or vp_font.pointSize() <= 0
+            ):
+                event.accept()
+                return True
+
+            delta_y = event.angleDelta().y()
+            pixel_y = event.pixelDelta().y()
+            if delta_y < 0 or (delta_y == 0 and pixel_y < 0):
+                steps = delta_y / 120.0 if delta_y < 0 else -1.0
+                if (
+                    eff_font.pointSizeF() <= 6.0
+                    or eff_font.pointSize() <= 1
+                    or (eff_font.pointSizeF() + steps) < 6.0
+                ):
+                    event.accept()
+                    return True
+            return False
+
+    guard = _QFontPointSizeWheelGuard(app)
+    app._pymorgan_qfont_wheel_guard = guard
+    app.installEventFilter(guard)

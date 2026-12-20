@@ -578,7 +578,7 @@ def _markdown_to_styled_html(md_text: str, dark: bool) -> str:
                 in_list = False
             heading = line.lstrip("#").strip()
             lines_out.append(
-                f'<div style="color: {h_color}; font-weight: bold; font-size: 12.5px; '
+                f'<div style="color: {h_color}; font-weight: bold; font-size: 9.5pt; '
                 f'margin-top: 8px; margin-bottom: 4px;">{_inline(heading)}</div>'
             )
         elif line.startswith(("- ", "* ")):
@@ -630,25 +630,25 @@ def _build_notes_html(info: UpdateInfo, dark: bool) -> str:
                 f"<b>Latest commit on main:</b> {html.escape(info.bleeding_edge_message)}</div>"
             )
         sections.append(
-            f'<div style="color: {h_be}; font-weight: bold; font-size: 13px; margin-bottom: 4px;">'
+            f'<div style="color: {h_be}; font-weight: bold; font-size: 10pt; margin-bottom: 4px;">'
             f"Bleeding-Edge Channel (main): v{html.escape(info.bleeding_edge_version)}{commit_badge}</div>"
             f"{msg_html}"
-            f'<div style="color: {muted}; font-size: 11.5px; margin-bottom: 6px;">'
+            f'<div style="color: {muted}; font-size: 8.5pt; margin-bottom: 6px;">'
             f"Syncs pure-Python code directly from the <b>main</b> branch for both PyMORGAN and PyRATE-TA.</div>"
         )
 
     if info.release_notes:
         rel_html = _markdown_to_styled_html(info.release_notes, dark)
         sections.append(
-            f'<div style="color: {h_rel}; font-weight: bold; font-size: 13px; margin-bottom: 4px;">'
+            f'<div style="color: {h_rel}; font-weight: bold; font-size: 10pt; margin-bottom: 4px;">'
             f"Official Release ({html.escape(info.release_name)})</div>"
             f"{rel_html}"
         )
     elif info.release_version:
         sections.append(
-            f'<div style="color: {h_rel}; font-weight: bold; font-size: 13px; margin-bottom: 4px;">'
+            f'<div style="color: {h_rel}; font-weight: bold; font-size: 10pt; margin-bottom: 4px;">'
             f"Official Release: v{html.escape(info.release_version)}</div>"
-            f'<div style="color: {muted}; font-size: 11.5px;">'
+            f'<div style="color: {muted}; font-size: 8.5pt;">'
             f"Full standalone installer bundle with pre-compiled dependencies.</div>"
         )
 
@@ -659,7 +659,7 @@ def _build_notes_html(info: UpdateInfo, dark: bool) -> str:
     body = divider.join(sections)
     return (
         f'<div style="font-family: \'Segoe UI\', -apple-system, Arial, sans-serif; '
-        f'font-size: 12px; color: {fg}; line-height: 1.45;">{body}</div>'
+        f'font-size: 9pt; color: {fg}; line-height: 1.45;">{body}</div>'
     )
 
 
@@ -972,13 +972,13 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                     color: #2dd4bf;
                     border: 1.5px solid #2dd4bf;
                     border-radius: 19px;
-                    font-size: 18px;
+                    font-size: 13.5pt;
                     font-weight: bold;
                     padding: 0px;
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblSyncTitle {
                     color: #34d399;
-                    font-size: 15px;
+                    font-size: 11.5pt;
                     font-weight: bold;
                     background: transparent;
                     border: none;
@@ -986,7 +986,7 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblSyncSubtitle {
                     color: #94a3b8;
-                    font-size: 11.5px;
+                    font-size: 8.5pt;
                     font-weight: normal;
                     background: transparent;
                     border: none;
@@ -999,7 +999,7 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblSectionHeader {
                     color: #94a3b8;
-                    font-size: 10px;
+                    font-size: 7.5pt;
                     font-weight: bold;
                     letter-spacing: 0.8px;
                     background: transparent;
@@ -1012,7 +1012,7 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblPkgName {
                     color: #f1f5f9;
-                    font-size: 12.5px;
+                    font-size: 9.5pt;
                     font-weight: bold;
                     background: transparent;
                     border: none;
@@ -1025,12 +1025,12 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                     border-radius: 10px;
                     padding: 2px 10px;
                     font-family: Consolas, 'Courier New', monospace;
-                    font-size: 11.5px;
+                    font-size: 8.5pt;
                     font-weight: bold;
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblRestartPrompt {
                     color: #e2e8f0;
-                    font-size: 12.5px;
+                    font-size: 9.5pt;
                     font-weight: normal;
                     background: transparent;
                     border: none;
@@ -1043,7 +1043,7 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                     border-radius: 6px;
                     padding: 6px 16px;
                     font-weight: bold;
-                    font-size: 12px;
+                    font-size: 9pt;
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QPushButton#btnLater:hover {
                     background-color: #334155;
@@ -1056,7 +1056,7 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                     border-radius: 6px;
                     padding: 6px 18px;
                     font-weight: bold;
-                    font-size: 12px;
+                    font-size: 9pt;
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QPushButton#btnRestartNow:hover {
                     background-color: #0f766e;
@@ -1080,13 +1080,13 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                     color: #0f766e;
                     border: 1.5px solid #0d9488;
                     border-radius: 19px;
-                    font-size: 18px;
+                    font-size: 13.5pt;
                     font-weight: bold;
                     padding: 0px;
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblSyncTitle {
                     color: #0f766e;
-                    font-size: 15px;
+                    font-size: 11.5pt;
                     font-weight: bold;
                     background: transparent;
                     border: none;
@@ -1094,7 +1094,7 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblSyncSubtitle {
                     color: #475569;
-                    font-size: 11.5px;
+                    font-size: 8.5pt;
                     font-weight: normal;
                     background: transparent;
                     border: none;
@@ -1107,7 +1107,7 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblSectionHeader {
                     color: #64748b;
-                    font-size: 10px;
+                    font-size: 7.5pt;
                     font-weight: bold;
                     letter-spacing: 0.8px;
                     background: transparent;
@@ -1120,7 +1120,7 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblPkgName {
                     color: #0f172a;
-                    font-size: 12.5px;
+                    font-size: 9.5pt;
                     font-weight: bold;
                     background: transparent;
                     border: none;
@@ -1133,12 +1133,12 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                     border-radius: 10px;
                     padding: 2px 10px;
                     font-family: Consolas, 'Courier New', monospace;
-                    font-size: 11.5px;
+                    font-size: 8.5pt;
                     font-weight: bold;
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QLabel#lblRestartPrompt {
                     color: #1e293b;
-                    font-size: 12.5px;
+                    font-size: 9.5pt;
                     font-weight: normal;
                     background: transparent;
                     border: none;
@@ -1151,7 +1151,7 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                     border-radius: 6px;
                     padding: 6px 16px;
                     font-weight: bold;
-                    font-size: 12px;
+                    font-size: 9pt;
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QPushButton#btnLater:hover {
                     background-color: #e2e8f0;
@@ -1164,7 +1164,7 @@ class BleedingEdgeSyncCompleteDialog(QDialog):
                     border-radius: 6px;
                     padding: 6px 18px;
                     font-weight: bold;
-                    font-size: 12px;
+                    font-size: 9pt;
                 }
                 QDialog#BleedingEdgeSyncCompleteDialog QPushButton#btnRestartNow:hover {
                     background-color: #0f766e;
@@ -1330,17 +1330,17 @@ class UpdateDialog(QDialog):
                 }
                 QDialog#UpdateCenterDialog QLabel#lblHeadline {
                     color: #60a5fa;
-                    font-size: 15px;
+                    font-size: 11.5pt;
                     font-weight: bold;
                 }
                 QDialog#UpdateCenterDialog QLabel#lblNotes {
                     color: #f1f5f9;
-                    font-size: 13px;
+                    font-size: 10pt;
                     font-weight: bold;
                 }
                 QDialog#UpdateCenterDialog QLabel#lblVersionBadge {
                     color: #cbd5e1;
-                    font-size: 12px;
+                    font-size: 9pt;
                 }
                 QDialog#UpdateCenterDialog QTextBrowser {
                     background-color: #12161d;
@@ -1348,7 +1348,7 @@ class UpdateDialog(QDialog):
                     border: 1px solid #334155;
                     border-radius: 6px;
                     padding: 10px;
-                    font-size: 12px;
+                    font-size: 9pt;
                 }
                 QDialog#UpdateCenterDialog QPushButton {
                     background-color: #222834;
@@ -1357,7 +1357,7 @@ class UpdateDialog(QDialog):
                     border-radius: 6px;
                     padding: 6px 14px;
                     font-weight: bold;
-                    font-size: 12px;
+                    font-size: 9pt;
                 }
                 QDialog#UpdateCenterDialog QPushButton:hover {
                     background-color: #334155;
@@ -1413,17 +1413,17 @@ class UpdateDialog(QDialog):
                 }
                 QDialog#UpdateCenterDialog QLabel#lblHeadline {
                     color: #1d4ed8;
-                    font-size: 15px;
+                    font-size: 11.5pt;
                     font-weight: bold;
                 }
                 QDialog#UpdateCenterDialog QLabel#lblNotes {
                     color: #0f172a;
-                    font-size: 13px;
+                    font-size: 10pt;
                     font-weight: bold;
                 }
                 QDialog#UpdateCenterDialog QLabel#lblVersionBadge {
                     color: #334155;
-                    font-size: 12px;
+                    font-size: 9pt;
                 }
                 QDialog#UpdateCenterDialog QTextBrowser {
                     background-color: #ffffff;
@@ -1431,7 +1431,7 @@ class UpdateDialog(QDialog):
                     border: 1px solid #cbd5e1;
                     border-radius: 6px;
                     padding: 10px;
-                    font-size: 12px;
+                    font-size: 9pt;
                 }
                 QDialog#UpdateCenterDialog QPushButton {
                     background-color: #ffffff;
@@ -1440,7 +1440,7 @@ class UpdateDialog(QDialog):
                     border-radius: 6px;
                     padding: 6px 14px;
                     font-weight: bold;
-                    font-size: 12px;
+                    font-size: 9pt;
                 }
                 QDialog#UpdateCenterDialog QPushButton:hover {
                     background-color: #e2e8f0;
@@ -1761,7 +1761,7 @@ def _style_message_box(mb: QMessageBox) -> QMessageBox:
             }
             QMessageBox#UpdateMessageBox QLabel#qt_msgbox_label {
                 color: #f8fafc;
-                font-size: 12.5px;
+                font-size: 9.5pt;
                 border: none;
                 background: transparent;
             }
@@ -1772,7 +1772,7 @@ def _style_message_box(mb: QMessageBox) -> QMessageBox:
                 border-radius: 5px;
                 padding: 6px 18px;
                 font-weight: bold;
-                font-size: 12px;
+                font-size: 9pt;
                 min-width: 72px;
             }
             QMessageBox#UpdateMessageBox QPushButton:hover {
@@ -1801,7 +1801,7 @@ def _style_message_box(mb: QMessageBox) -> QMessageBox:
             }
             QMessageBox#UpdateMessageBox QLabel#qt_msgbox_label {
                 color: #0f172a;
-                font-size: 12.5px;
+                font-size: 9.5pt;
                 border: none;
                 background: transparent;
             }
@@ -1812,7 +1812,7 @@ def _style_message_box(mb: QMessageBox) -> QMessageBox:
                 border-radius: 5px;
                 padding: 6px 18px;
                 font-weight: bold;
-                font-size: 12px;
+                font-size: 9pt;
                 min-width: 72px;
             }
             QMessageBox#UpdateMessageBox QPushButton:hover {
@@ -1915,7 +1915,7 @@ def check_for_updates_background(
                         background-color: #2563eb;
                         color: #ffffff;
                         font-weight: bold;
-                        font-size: 11px;
+                        font-size: 8.5pt;
                         border-radius: 4px;
                         padding: 3px 10px;
                         border: 1px solid #60a5fa;

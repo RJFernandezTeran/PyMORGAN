@@ -891,6 +891,9 @@ def main(argv: list[str] | None = None) -> int:
         qt_args += ["-platform", "windows:darkmode=0"]
 
     app = QApplication.instance() or QApplication(qt_args)
+    from .theme import install_qfont_pointsize_guard
+
+    install_qfont_pointsize_guard(app)
     fusion = QStyleFactory.create("Fusion")
     if fusion is not None:
         app.setStyle(fusion)

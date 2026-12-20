@@ -343,12 +343,12 @@ class TwoDGaussianFitDialog(QDialog):
         # Fixed bottom controls
         btn_action_box = QHBoxLayout()
         self.btn_run_fit = QPushButton("Run 2D Fit")
-        self.btn_run_fit.setStyleSheet("font-weight: bold; background-color: #059669; color: white; padding: 7px; font-size: 13px;")
+        self.btn_run_fit.setStyleSheet("font-weight: bold; background-color: #059669; color: white; padding: 7px; font-size: 10pt;")
         self.btn_run_fit.clicked.connect(self._run_fit)
         btn_action_box.addWidget(self.btn_run_fit)
 
         self.btn_save_p2dat = QPushButton("Save Simulated P2DAT...")
-        self.btn_save_p2dat.setStyleSheet("font-weight: bold; background-color: #2563eb; color: white; padding: 7px; font-size: 13px;")
+        self.btn_save_p2dat.setStyleSheet("font-weight: bold; background-color: #2563eb; color: white; padding: 7px; font-size: 10pt;")
         self.btn_save_p2dat.setToolTip("Export the simulated 2D spectra across all delays as a standard P2DAT file.")
         self.btn_save_p2dat.clicked.connect(self._save_simulated_p2dat)
         btn_action_box.addWidget(self.btn_save_p2dat)
