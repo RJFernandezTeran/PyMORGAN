@@ -80,6 +80,7 @@ DATA_TYPE_DISPLAY_NAMES: dict[str, str] = {
     "UoS_2DIR": "U. of Sheffield 2D-IR",
     "RAL_RAW": "RAL 2D-IR (Raw)",
     "RAL_Proc": "RAL 2D-IR (Processed)",
+    "VPT2_SIM": "VPT2 2D-IR Simulation (.2dir.toml / .json)",
 }
 
 # Alias mapping for consolidated loader entries

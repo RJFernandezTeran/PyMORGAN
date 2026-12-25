@@ -3567,4 +3567,26 @@ def load_2D_hdf5(path: str | PathLike):
     return ds
 
 
+# --------------------------------------------------------------------------- #
+#                 VPT2/GVPT2 2D-IR Simulation & Recipe Loader                 #
+# --------------------------------------------------------------------------- #
+register_map_dataset_glob("VPT2_SIM", "*")
+
+
+@register_map_dataset_file_filter("VPT2_SIM")
+def _vpt2_sim_is_file(path: Path | str) -> bool:
+    """Return True if ``path`` is a ``.2dir.toml`` recipe or VPT2 eigenstates file."""
+    from .sim_vpt2 import is_vpt2_sim_file
+
+    return is_vpt2_sim_file(path)
+
+
+@register_map_loader("VPT2_SIM")
+def read_VPT2_SIM(path: str, progress_tracker=None):
+    """Synthesize a ``Dataset2D`` 11-tuple on the fly from a VPT2 recipe or eigenstates file."""
+    from .sim_vpt2 import load_vpt2_sim_tuple
+
+    return load_vpt2_sim_tuple(path, progress_tracker=progress_tracker)
+
+
 

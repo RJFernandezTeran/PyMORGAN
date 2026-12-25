@@ -159,7 +159,7 @@ class TimescaleStitchDialog(QDialog):
         subtitle.setStyleSheet("color: #2563eb; font-size: 9.5pt; font-weight: bold;")
         self.ctrl_layout.addWidget(subtitle)
 
-        desc = QLabel("Harmonizes time units, aligns wavelengths, and blends dynamic timescales.")
+        desc = QLabel("Harmonises time units, aligns wavelengths, and blends dynamic timescales.")
         desc.setWordWrap(True)
         desc.setStyleSheet("color: #64748b; font-size: 8.5pt; margin-bottom: 4px;")
         self.ctrl_layout.addWidget(desc)

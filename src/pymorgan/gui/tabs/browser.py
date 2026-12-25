@@ -588,7 +588,7 @@ class DatasetBrowserMixin:
                 finally:
                     combo.blockSignals(False)
             if tab_idx == 1 and hasattr(self, "_set_twoD_phasing_tab_visible"):
-                self._set_twoD_phasing_tab_visible(dt not in ("P2DAT", "RAL_Proc"))
+                self._set_twoD_phasing_tab_visible(dt not in ("P2DAT", "RAL_Proc", "VPT2_SIM"))
             if tabs is not None and tabs.currentIndex() != tab_idx:
                 tabs.setCurrentIndex(tab_idx)
             if set_rootdir:

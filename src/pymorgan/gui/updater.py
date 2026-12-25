@@ -1301,7 +1301,7 @@ class UpdateDialog(QDialog):
         self._download_worker: DownloadWorker | None = None
         self._sync_worker: BleedingEdgeSyncWorker | None = None
 
-        title_prefix = "Update Available" if info.is_update_available else "Update & Sync Center"
+        title_prefix = "Update Available" if info.is_update_available else "Update & Sync Centre"
         self.setWindowTitle(f"{title_prefix} - {self.app_name}")
         self.setFixedSize(620, 520)
         self.setModal(True)

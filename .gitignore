@@ -260,3 +260,7 @@ dist_installer/
 *.pdat
 *.p2dat
 !src/pymorgan/cal/ref_spectra/FGB67_Abs.csv
+
+# AI / MCP indexing & memory tools
+.serena/
+.repomap/

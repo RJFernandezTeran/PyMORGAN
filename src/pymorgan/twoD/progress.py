@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from ..log import get_logger
 
 logger = get_logger(__name__)
@@ -13,6 +15,8 @@ class ProgressTracker:
         self.current = 0
         self.dialog = None
         self.is_gui = False
+        self._t0 = time.perf_counter()
+        self._canceled = False
 
         if is_gui is False:
             self.is_gui = False
@@ -97,6 +101,7 @@ class ProgressTracker:
 
     def set_total(self, total: int):
         self.total = total
+        self._t0 = time.perf_counter()
         if self.is_gui and self.dialog is not None:
             try:
                 self.dialog.setMaximum(total)
@@ -105,6 +110,40 @@ class ProgressTracker:
                 logger.debug("Could not reset the progress dialog.", exc_info=True)
         else:
             self._print_terminal(0)
+
+    def cancel(self) -> None:
+        """Request cancellation of the tracked operation."""
+        self._canceled = True
+        if self.is_gui and self.dialog is not None:
+            try:
+                self.dialog.cancel()
+            except Exception:
+                logger.debug("Canceling the progress dialog failed.", exc_info=True)
+
+    def was_canceled(self) -> bool:
+        """Return True if the user canceled via the dialog or :meth:`cancel`."""
+        if self._canceled:
+            return True
+        if self.is_gui and self.dialog is not None:
+            try:
+                return bool(self.dialog.wasCanceled())
+            except Exception:
+                logger.debug("Checking progress-dialog cancel state failed.", exc_info=True)
+        return False
+
+    def elapsed_seconds(self) -> float:
+        """Return elapsed wall-clock seconds since initialization or :meth:`set_total`."""
+        return max(0.0, time.perf_counter() - self._t0)
+
+    def format_timing(self, current: int | None = None, total: int | None = None) -> str:
+        """Format elapsed time and optional linear ETA."""
+        el = self.elapsed_seconds()
+        cur = self.current if current is None else current
+        tot = self.total if total is None else total
+        if 0 < cur < tot and el >= 0.05:
+            eta = el * (tot - cur) / cur
+            return f"{el:.2f} s elapsed, ~{eta:.2f} s remaining"
+        return f"{el:.2f} s elapsed"
 
     def _print_terminal(self, current: int, label: str | None = None):
         if self.total <= 0:

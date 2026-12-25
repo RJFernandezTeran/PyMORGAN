@@ -161,6 +161,43 @@ def _spectrum_xy(spectrum):
     return np.asarray(x), np.asarray(y), None
 
 
+def _is_multi_top_spectrum(top_spectrum) -> bool:
+    """Return True when ``top_spectrum`` is a collection of overlays (not an ``(x, y)`` pair)."""
+    if isinstance(top_spectrum, list):
+        return True
+    if isinstance(top_spectrum, tuple) and len(top_spectrum) > 0:
+        first = top_spectrum[0]
+        if isinstance(first, (str, dict)) or (hasattr(first, "x") and hasattr(first, "y")):
+            return True
+    return False
+
+
+def _resolve_top_spectrum_item(item, data, t2, detector, psa_kwargs, default_label=None):
+    """Resolve one top-spectrum item (including ``'psa'``) into ``(x, y, style_dict)``."""
+    if isinstance(item, str) and item.strip().lower() == "psa":
+        from .analyse import pump_slice_amplitude
+
+        kw = dict(psa_kwargs or {})
+        kw.setdefault("detector", detector)
+        res = pump_slice_amplitude(data, t2=t2, **kw)
+        return (
+            res.pump,
+            res.psa,
+            {
+                "label": default_label or "PSA",
+                "ylabel_lbl": "PSA",
+                "color": "k",
+                "linewidth": 2.0,
+                "linestyle": "-",
+                "style": "line",
+            },
+        )
+    sx, sy, slabel = _spectrum_xy(item)
+    meta = dict(item) if isinstance(item, dict) else {}
+    meta.setdefault("label", default_label or slabel)
+    return sx, sy, meta
+
+
 def plot_map(
     data,
     t2,
@@ -182,6 +219,7 @@ def plot_map(
     top_spectrum=None,
     top_label=None,
     top_height=1.2,
+    psa_kwargs=None,
     white_levels=None,
     vmin: float | None = None,
     vmax: float | None = None,
@@ -614,18 +652,67 @@ def plot_map(
         )
 
     if ax_top is not None:
-        sx, sy, slabel = _spectrum_xy(top_spectrum)
-        sx = to_display(sx)
-        ax_top.plot(sx, sy, color="k", linewidth=2, label=top_label or slabel)
+        items = (
+            list(top_spectrum)
+            if _is_multi_top_spectrum(top_spectrum)
+            else [top_spectrum]
+        )
+        has_legend = False
+        first_meta: dict = {}
+        multi = len(items) > 1
+        for idx_item, item in enumerate(items):
+            item_lbl = top_label if (not multi or idx_item == 0 and isinstance(top_label, str)) else None
+            sx, sy, meta = _resolve_top_spectrum_item(
+                item, data, t2, detector, psa_kwargs, default_label=item_lbl
+            )
+            if idx_item == 0:
+                first_meta = meta
+            if sx is None or sy is None:
+                continue
+            sx = np.asarray(to_display(sx), dtype=float)
+            sy = np.asarray(sy, dtype=float)
+            if multi:
+                max_abs = float(np.nanmax(np.abs(sy))) if np.any(np.isfinite(sy)) else 0.0
+                if np.isfinite(max_abs) and max_abs > 0.0:
+                    sy = sy / max_abs
+            lbl = meta.get("label")
+            draw_style = str(meta.get("style", "line")).lower()
+            color = meta.get("color", "0.55" if draw_style == "fill" else "k")
+            lw = float(meta.get("linewidth", 0.9 if draw_style == "fill" else 2.0))
+            ls = meta.get("linestyle", "-")
+            alpha = float(meta.get("alpha", 0.35 if draw_style == "fill" else 1.0))
+            if draw_style == "fill":
+                ax_top.fill_between(sx, 0, sy, color=color, alpha=alpha, label=lbl, zorder=1)
+                ax_top.plot(sx, sy, color=color, linewidth=lw, linestyle=ls, alpha=min(1.0, alpha + 0.45), zorder=2)
+            else:
+                ax_top.plot(sx, sy, color=color, linewidth=lw, linestyle=ls, alpha=alpha, label=lbl, zorder=3)
+            if lbl:
+                has_legend = True
+
         ax_top.axhline(y=0, linestyle="-", color="0.5", linewidth=0.5)
         ax_top.set_xlim(default_xlim[0], default_xlim[1])
-        if top_label or slabel:
+        if multi:
+            zstyle = lstyle if lstyle in _FREQ_DELIMS else "()"
+            ax_top.set_ylabel(hlp.fmtZlabel(zstyle, "Norm. Amp.", "", twoLines=True))
+        elif first_meta.get("ylabel_lbl"):
+            zstyle = lstyle if lstyle in _FREQ_DELIMS else "()"
+            ax_top.set_ylabel(
+                hlp.fmtZlabel(
+                    zstyle,
+                    str(first_meta["ylabel_lbl"]),
+                    str(first_meta.get("ylabel_ltx", "")),
+                    twoLines=True,
+                )
+            )
+        elif first_meta.get("ylabel"):
+            ax_top.set_ylabel(str(first_meta["ylabel"]))
+        if has_legend:
             ax_top.legend(
                 loc="upper left",
                 bbox_to_anchor=(1, 1),
-                fontsize=12,
+                fontsize=10 if multi else 12,
                 frameon=True,
-                handlelength=0.75,
+                handlelength=0.9,
             )
 
     if has_sec:
@@ -1184,4 +1271,278 @@ def plot_scan_map_array(
         axes_grid[r][c].set_visible(False)
 
     return fig, axes_used, panels
+
+
+def plot_psa(
+    psa_result,
+    *,
+    data=None,
+    diagonal=None,
+    ftir=None,
+    t2_index=None,
+    show_raw: bool = True,
+    show_baseline_regions: bool = False,
+    ftir_shift: float = 0.0,
+    diag_offset: float = 0.0,
+    normalize: bool = True,
+    show_dipole_ratio: bool = False,
+    ftir_threshold: float = 0.10,
+    freq_lim: tuple[float, float] | None = None,
+    freq_unit: str | None = None,
+    settings=None,
+    ax=None,
+    ax_ratio=None,
+):
+    """Plot Pump Slice Amplitude (PSA) spectra following PyMORGAN's global style.
+
+    Reproduces Valentine, Al-Mualem, & Baiz (*J. Phys. Chem. A* **2021**,
+    *125*(29), 6498–6504), Fig. 4: baseline-subtracted PSA (solid), raw PSA
+    (dotted), optional diagonal slice (magenta, optional offset), optional
+    FTIR reference (grey shaded area, optional shift), optional shaded baseline
+    regions, and an optional lower ``|mu_01|^2 ~ PSA / FTIR`` ratio panel.
+
+    Respects global ``Settings`` (``twoD_freq_unit``, ``freq_label``,
+    ``label_style``) for axis conversion and labels.
+    """
+    from matplotlib.gridspec import GridSpec
+
+    from ..settings import get_settings
+
+    s = settings or get_settings()
+    flabel = s.freq_label.value if hasattr(s.freq_label, "value") else s.freq_label
+    lstyle = s.label_style.value if hasattr(s.label_style, "value") else s.label_style
+    flabel_delim = lstyle if lstyle in _FREQ_DELIMS else "()"
+    units = psa_result.units if isinstance(getattr(psa_result, "units", None), dict) else {}
+    t_unit = units.get("unitsT", "ps")
+
+    pump_native = np.asarray(psa_result.pump, dtype=float)
+    target_u = freq_unit or getattr(s, "twoD_freq_unit", None)
+    native_u = units.get("unitsL", "cm-1")
+    if data is not None:
+        to_display, _, unit_ltx, _, disp_u, _ = _display_axes_meta(
+            data, units, target_u, s
+        )
+    else:
+        class _Dummy:
+            is_electronic = bool(units.get("is_electronic", False))
+
+            def __init__(self, u, p):
+                self.units = u
+                self.pump = p
+                self.probe = p
+
+        to_display, _, unit_ltx, _, disp_u, _ = _display_axes_meta(
+            _Dummy(units, pump_native), units, target_u, s
+        )
+
+    if disp_u == "nm":
+        pump_lbl, _ = hlp.fmt2Dlabel_wavelength(flabel_delim, flabel, unit_ltx)
+    else:
+        pump_lbl, _ = hlp.fmt2Dlabel(flabel_delim, flabel, unit_ltx)
+
+    x_disp = np.asarray(to_display(pump_native), dtype=float)
+
+    need_ratio = bool(show_dipole_ratio and ftir is not None and not psa_result.is_multi_t2)
+    created_fig = False
+    if ax is None:
+        created_fig = True
+        if need_ratio:
+            fig = plt.figure(figsize=(7.6, 5.2))
+            gs = GridSpec(2, 1, height_ratios=[2.1, 1.0], hspace=0.14)
+            ax = fig.add_subplot(gs[0])
+            ax_ratio = fig.add_subplot(gs[1], sharex=ax)
+        else:
+            fig, ax = plt.subplots(figsize=(7.5, 4.4))
+    else:
+        fig = ax.figure
+        if need_ratio and ax_ratio is None:
+            divider = make_axes_locatable(ax)
+            ax_ratio = divider.append_axes("bottom", size="42%", pad=0.18, sharex=ax)
+
+    is_multi_plot = psa_result.is_multi_t2 and (t2_index is None or not np.isscalar(t2_index))
+    if show_baseline_regions and psa_result.baseline_regions:
+        for r_idx, (r_lo, r_hi) in enumerate(psa_result.baseline_regions):
+            rd = np.asarray(to_display([r_lo, r_hi]), dtype=float)
+            ax.axvspan(
+                float(np.min(rd)),
+                float(np.max(rd)),
+                color="#dbeafe",
+                alpha=0.55,
+                zorder=0,
+                label="Baseline regions" if r_idx == 0 else None,
+            )
+
+    if is_multi_plot:
+        if t2_index is None:
+            idxs = list(range(psa_result.delays.size))
+        else:
+            idxs = [int(i) for i in t2_index]
+        cmap = plt.get_cmap("viridis")
+        n_sel = max(len(idxs), 1)
+        for pos, ti in enumerate(idxs):
+            y_i = np.asarray(psa_result.psa[:, ti], dtype=float)
+            if normalize and np.any(np.isfinite(y_i)):
+                ymax = float(np.nanmax(y_i))
+                if np.isfinite(ymax) and ymax > 0:
+                    y_i = y_i / ymax
+            col = cmap(pos / max(n_sel - 1, 1)) if n_sel > 1 else "k"
+            ax.plot(
+                x_disp,
+                y_i,
+                color=col,
+                linewidth=1.8,
+                label=f"{float(psa_result.delays[ti]):g} {t_unit}",
+                zorder=3,
+            )
+        ax.axhline(0, color="0.5", linewidth=0.7, alpha=0.6)
+        ax.set_ylabel("Normalised PSA" if normalize else "PSA (a.u.)")
+        ax.set_xlabel(pump_lbl)
+        ax.set_title("Pump Slice Amplitude (Multi-$t_2$)", fontweight="bold")
+        ax.legend(loc="best", fontsize=8.5, frameon=True)
+    else:
+        ti = 0 if (not psa_result.is_multi_t2 or t2_index is None) else int(t2_index)
+        y_psa = psa_result._slice_1d(t2_index=ti, use_raw=False)
+        y_raw = psa_result._slice_1d(t2_index=ti, use_raw=True)
+        t2_val = float(psa_result.delays[0] if not psa_result.is_multi_t2 else psa_result.delays[ti])
+
+        scale = 1.0
+        if normalize and np.any(np.isfinite(y_psa)):
+            pmax = float(np.nanmax(y_psa))
+            if np.isfinite(pmax) and pmax > 0:
+                scale = pmax
+
+        if ftir is not None:
+            fx, fy, flbl = _spectrum_xy(ftir)
+            fx_d = np.asarray(to_display(np.asarray(fx, dtype=float) + float(ftir_shift)), dtype=float)
+            fy_p = np.asarray(fy, dtype=float)
+            if normalize and np.any(np.isfinite(fy_p)):
+                fmax = float(np.nanmax(np.abs(fy_p)))
+                if np.isfinite(fmax) and fmax > 0:
+                    fy_p = fy_p / fmax
+            ax.fill_between(
+                fx_d,
+                0,
+                fy_p,
+                color="#9ca3af",
+                alpha=0.38,
+                zorder=1,
+                label=flbl or "FTIR",
+            )
+            ax.plot(fx_d, fy_p, color="#6b7280", linewidth=0.9, alpha=0.8, zorder=2)
+
+        if diagonal is not None:
+            dx, dy, dlbl = _spectrum_xy(diagonal)
+            dx_d = np.asarray(to_display(np.asarray(dx, dtype=float)), dtype=float)
+            dy_p = np.asarray(dy, dtype=float)
+            if normalize and np.any(np.isfinite(dy_p)):
+                dmax = float(np.nanmax(np.abs(dy_p)))
+                if np.isfinite(dmax) and dmax > 0:
+                    dy_p = dy_p / dmax
+            dy_p = dy_p + float(diag_offset)
+            ax.plot(
+                dx_d,
+                dy_p,
+                color="magenta",
+                linewidth=1.8,
+                zorder=3,
+                label=dlbl or "Diagonal slice",
+            )
+
+        if show_raw:
+            ax.plot(
+                x_disp,
+                y_raw / scale,
+                color="k",
+                linewidth=1.25,
+                linestyle=":",
+                alpha=0.85,
+                zorder=4,
+                label="PSA (raw)",
+            )
+
+        ax.plot(
+            x_disp,
+            y_psa / scale,
+            color="k",
+            linewidth=2.2,
+            zorder=5,
+            label=f"PSA ($t_2$ = {t2_val:g} {t_unit})",
+        )
+
+        ax.axhline(0, color="0.5", linewidth=0.8, alpha=0.6)
+        ax.set_ylabel("Normalised Amplitude" if normalize else "Amplitude (a.u.)")
+        win_txt = (
+            f"diag band ({psa_result.diag_window[0]:g}..{psa_result.diag_window[1]:g} {native_u})"
+            if psa_result.diag_window is not None
+            else (
+                f"probe {psa_result.probe_range[0]:g}..{psa_result.probe_range[1]:g} {native_u}"
+                if psa_result.probe_range is not None
+                else "full probe"
+            )
+        )
+        ax.set_title(
+            f"PSA Comparison  ·  $t_2$ = {t2_val:g} {t_unit}  ·  {win_txt}",
+            fontsize=10.5,
+            fontweight="bold",
+            pad=8,
+        )
+        ax.legend(loc="best", fontsize=8.5, frameon=True, ncol=2)
+
+        if need_ratio and ax_ratio is not None:
+            plt.setp(ax.get_xticklabels(), visible=False)
+            rx, ratio, _ = psa_result.transition_dipole_ratio(
+                ftir,
+                t2_index=ti,
+                shift=ftir_shift,
+                ftir_threshold=ftir_threshold,
+                normalize=True,
+                notify_citation=False,
+            )
+            rx_d = np.asarray(to_display(rx), dtype=float)
+            ax_ratio.plot(
+                rx_d,
+                ratio,
+                color="#0f766e",
+                linewidth=2.0,
+                label=r"PSA / FTIR $\propto |\mu_{01}|^2$",
+            )
+            ax_ratio.fill_between(
+                rx_d,
+                0,
+                ratio,
+                where=np.isfinite(ratio),
+                color="#99f6e4",
+                alpha=0.45,
+            )
+            ax_ratio.set_ylabel(r"Rel. $|\mu_{01}|^2$")
+            ax_ratio.set_xlabel(pump_lbl)
+            ax_ratio.set_ylim(0, 1.25)
+            ax_ratio.grid(True, linestyle="--", alpha=0.28)
+            ax_ratio.legend(loc="upper right", fontsize=8.2, frameon=True)
+        else:
+            ax.set_xlabel(pump_lbl)
+
+    if freq_lim is not None:
+        fd = np.asarray(to_display(list(freq_lim)), dtype=float)
+        ax.set_xlim(float(np.min(fd)), float(np.max(fd)))
+    else:
+        finite_x = x_disp[np.isfinite(x_disp)]
+        if finite_x.size >= 2:
+            ax.set_xlim(float(np.min(finite_x)), float(np.max(finite_x)))
+
+    if getattr(data, "is_electronic", False) and disp_u != "nm":
+        xl = ax.get_xlim()
+        if xl[0] < xl[1]:
+            ax.set_xlim(xl[1], xl[0])
+
+    ax.grid(True, linestyle="--", alpha=0.28)
+    if created_fig:
+        if need_ratio:
+            fig.subplots_adjust(left=0.11, right=0.96, top=0.91, bottom=0.12)
+        else:
+            fig.tight_layout()
+
+    if need_ratio and ax_ratio is not None:
+        return fig, (ax, ax_ratio)
+    return fig, ax
 

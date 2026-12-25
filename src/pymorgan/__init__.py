@@ -73,12 +73,16 @@ _EXPORTS: dict[str, str] = {
     "write_pdat": ".oneD",
     # 2-D pipeline
     "Dataset2D": ".twoD",
+    "PSAMetrics": ".twoD",
+    "PSAResult": ".twoD",
     "available_map_loaders": ".twoD",
     "is_map_dataset_dir": ".twoD",
     "is_map_dataset_file": ".twoD",
     "load_2D": ".twoD",
     "load_2D_hdf5": ".twoD",
     "map_dataset_glob": ".twoD",
+    "plot_psa": ".twoD",
+    "pump_slice_amplitude": ".twoD",
     "read_2D_hdf5": ".twoD",
     "register_map_loader": ".twoD",
     "save_2D_hdf5": ".twoD",
@@ -119,6 +123,12 @@ _EXPORTS: dict[str, str] = {
     "close_plots": ".display",
     "show": ".display",
     "show_plots": ".display",
+    # citations
+    "REFERENCES": ".citations",
+    "Reference": ".citations",
+    "bibtex": ".citations",
+    "cite": ".citations",
+    "set_citation_prompts": ".citations",
     # workflows, provenance, recipes, batch, and sessions
     "ProcessingStep": ".provenance",
     "Recipe": ".recipe",
@@ -147,6 +157,13 @@ _SUBMODULES = (
 if TYPE_CHECKING:  # keeps type checkers and IDE completion fully informed
     from .batch import BatchReport, run_batch
     from .cal import available_calibration_types
+    from .citations import (
+        REFERENCES,
+        Reference,
+        bibtex,
+        cite,
+        set_citation_prompts,
+    )
     from .detect import FormatMatch, detect_format, load_auto
     from .display import add_subplot_labels, close_plots, show, show_plots
     from .oneD import (
@@ -213,12 +230,16 @@ if TYPE_CHECKING:  # keeps type checkers and IDE completion fully informed
     )
     from .twoD import (
         Dataset2D,
+        PSAMetrics,
+        PSAResult,
         available_map_loaders,
         is_map_dataset_dir,
         is_map_dataset_file,
         load_2D,
         load_2D_hdf5,
         map_dataset_glob,
+        plot_psa,
+        pump_slice_amplitude,
         read_2D_hdf5,
         register_map_loader,
         save_2D_hdf5,
@@ -277,6 +298,10 @@ __all__ = [
     "write_glotaran_nc",
     # 2-D pipeline
     "Dataset2D",
+    "PSAMetrics",
+    "PSAResult",
+    "pump_slice_amplitude",
+    "plot_psa",
     "load_2D",
     "save_2D_hdf5",
     "load_2D_hdf5",
@@ -324,6 +349,12 @@ __all__ = [
     "show_plots",
     "show",
     "close_plots",
+    # citations
+    "Reference",
+    "REFERENCES",
+    "cite",
+    "bibtex",
+    "set_citation_prompts",
     # workflows, recipes, batch, and sessions
     "ProcessingStep",
     "Recipe",

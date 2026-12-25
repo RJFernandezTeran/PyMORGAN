@@ -51,14 +51,14 @@ class AnisotropyDialog(QDialog):
         self.iso_dataset: Dataset1D | None = None
         self.components: dict[str, Dataset1D] = {}
 
-        self.setWindowTitle("Polarization Anisotropy Calculation")
+        self.setWindowTitle("Polarisation Anisotropy Calculation")
         self.resize(920, 700)
 
         layout = QVBoxLayout(self)
 
         # Header description
         hdr = QLabel(
-            "<b>Calculate Polarization Anisotropy:</b><br>"
+            "<b>Calculate Polarisation Anisotropy:</b><br>"
             "<i>r(t, &lambda;) = [I<sub>||</sub> - G &middot; I<sub>&perp;</sub>] / "
             "[I<sub>||</sub> + 2 G &middot; I<sub>&perp;</sub>]</i>"
         )
@@ -69,7 +69,7 @@ class AnisotropyDialog(QDialog):
         is_pymess = (dataset.data_type == "PyMESS_PP") or ("pymess_metadata" in (dataset.units or {}))
         is_qc = (dataset.data_type == "QuickControl_PP") or ("quickcontrol_info" in (dataset.units or {}))
         if is_pymess:
-            pm_badge = QLabel("<b>PyMESS Dataset:</b> Multi-state slow-modulation polarization channels detected.")
+            pm_badge = QLabel("<b>PyMESS Dataset:</b> Multi-state slow-modulation polarisation channels detected.")
             pm_badge.setStyleSheet("color: #3b82f6; font-size: 8.5pt; margin-bottom: 4px;")
             layout.addWidget(pm_badge)
         elif is_qc:
@@ -211,7 +211,7 @@ class AnisotropyDialog(QDialog):
         self.combo_target_component = QComboBox()
         self.combo_target_component.addItem("Anisotropy: r(t)", "anisotropy")
         self.combo_target_component.addItem("Magic Angle: I_MA (Isotropic)", "magic_angle")
-        self.combo_target_component.addItem("Polarization Difference: Delta I", "difference")
+        self.combo_target_component.addItem("Polarisation Difference: Delta I", "difference")
         self.combo_target_component.addItem("Parallel Channel: I_par", "parallel")
         self.combo_target_component.addItem("Perpendicular Channel: I_perp", "perpendicular")
         h_act.addWidget(self.combo_target_component)
@@ -255,7 +255,7 @@ class AnisotropyDialog(QDialog):
     def _browse_perp_file(self):
         filepath, _ = QFileDialog.getOpenFileName(
             self,
-            "Select Perpendicular Polarization Dataset",
+            "Select Perpendicular Polarisation Dataset",
             "",
             "Transient Absorption (*.pdat *.h5 *.mat *.csv);;All Files (*)",
         )
@@ -343,7 +343,7 @@ class AnisotropyDialog(QDialog):
             ax1.plot(delays, z_iso, color="#059669", linestyle="--", label=r"$I_{MA}$ (Isotropic)", linewidth=1.2)
         ax1.axhline(0, color="#94a3b8", linestyle=":", linewidth=0.8)
         ax1.set_ylabel(f"Signal ({u_z})", fontsize=9)
-        ax1.set_title(f"Polarization Traces at {actual_p:.1f} {self.dataset.units.get('unitsL_lbl', 'nm')}", fontsize=10, fontweight="bold")
+        ax1.set_title(f"Polarisation Traces at {actual_p:.1f} {self.dataset.units.get('unitsL_lbl', 'nm')}", fontsize=10, fontweight="bold")
         ax1.legend(loc="best", fontsize=8)
         ax1.grid(True, alpha=0.3)
 

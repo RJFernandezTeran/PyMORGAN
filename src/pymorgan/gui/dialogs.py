@@ -61,7 +61,7 @@ class SpectralDiffusionDialog(QDialog):
 
         t2_max_val = np.max(delays)
         layout.addWidget(
-            QLabel(f"Enter t2 range to fit/analyze as min:max (default: 0:{t2_max_val:.2f}):")
+            QLabel(f"Enter t2 range to fit/analyse as min:max (default: 0:{t2_max_val:.2f}):")
         )
         self.t2_range_input = QLineEdit(f"0:{t2_max_val:.2f}")
         layout.addWidget(self.t2_range_input)

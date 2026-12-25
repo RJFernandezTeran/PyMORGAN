@@ -144,7 +144,7 @@ class OneDTabMixin:
             start_dir,
             (
                 "Data (*.pdat *.pdatn *.p2dat *.ufs *.ascii *.nc *.csv *.dat "
-                "*.h5 *.hdf5 *.info *.txt *.dpt *.2D *.DT *.pmproj *.toml);;"
+                "*.h5 *.hdf5 *.info *.txt *.dpt *.2D *.DT *.pmproj *.toml *.json);;"
                 "All files (*)"
             ),
         )
@@ -512,15 +512,15 @@ class OneDTabMixin:
                 return
             menu_help = getattr(self, "menuHelp", None)
             if menu_help is not None:
-                menu = QMenu("Polarization Anisotropy", self)
+                menu = QMenu("Polarisation Anisotropy", self)
                 menubar.insertMenu(menu_help.menuAction(), menu)
             else:
-                menu = menubar.addMenu("Polarization Anisotropy")
+                menu = menubar.addMenu("Polarisation Anisotropy")
 
         # 1. Main interactive action (opens full AnisotropyDialog)
         act_dialog = getattr(self, "actionAnisotropy", None)
         if act_dialog is None:
-            act_dialog = QAction("Calculate Polarization Anisotropy...", self)
+            act_dialog = QAction("Calculate Polarisation Anisotropy...", self)
             act_dialog.triggered.connect(self._calculate_anisotropy)
             menu.addAction(act_dialog)
             self.actionAnisotropy = act_dialog
@@ -543,19 +543,19 @@ class OneDTabMixin:
         menu.addAction(act_quick_ma)
         self._quick_aniso_actions.append(act_quick_ma)
 
-        act_quick_diff = QAction("Calculate Polarization Difference: Delta I", self)
-        act_quick_diff.setToolTip("Directly calculate and apply polarization difference (Par - G*Perp)")
+        act_quick_diff = QAction("Calculate Polarisation Difference: Delta I", self)
+        act_quick_diff.setToolTip("Directly calculate and apply polarisation difference (Par - G*Perp)")
         act_quick_diff.triggered.connect(lambda: self._apply_quick_anisotropy("difference"))
         menu.addAction(act_quick_diff)
         self._quick_aniso_actions.append(act_quick_diff)
 
-        act_extract_par = QAction("Extract Parallel Polarization (I_par)", self)
+        act_extract_par = QAction("Extract Parallel Polarisation (I_par)", self)
         act_extract_par.setToolTip("Extract parallel channel as a single-detector dataset")
         act_extract_par.triggered.connect(lambda: self._apply_quick_anisotropy("parallel"))
         menu.addAction(act_extract_par)
         self._quick_aniso_actions.append(act_extract_par)
 
-        act_extract_perp = QAction("Extract Perpendicular Polarization (I_perp)", self)
+        act_extract_perp = QAction("Extract Perpendicular Polarisation (I_perp)", self)
         act_extract_perp.setToolTip("Extract perpendicular channel as a single-detector dataset")
         act_extract_perp.triggered.connect(lambda: self._apply_quick_anisotropy("perpendicular"))
         menu.addAction(act_extract_perp)
@@ -615,9 +615,9 @@ class OneDTabMixin:
             QMessageBox.information(
                 self,
                 "Multi-Channel Required",
-                "Quick polarization calculation requires a multi-channel/polarization dataset (e.g. PyMESS slow-modulation).\n\n"
+                "Quick polarisation calculation requires a multi-channel/polarisation dataset (e.g. PyMESS slow-modulation).\n\n"
                 "To calculate anisotropy from two separate single-channel files, use "
-                "'Calculate Polarization Anisotropy...'.",
+                "'Calculate Polarisation Anisotropy...'.",
             )
             return
 
@@ -1606,7 +1606,7 @@ class OneDTabMixin:
                 self, "Apply SVD Failed", f"Could not apply SVD recomposition:\n{exc}"
             )
 
-    @busy_guard("Calculating polarization anisotropy...")
+    @busy_guard("Calculating polarisation anisotropy...")
     def _calculate_anisotropy(self):
         """Open the interactive Polarization Anisotropy dialog."""
         if self.dataset is None:
@@ -1629,14 +1629,14 @@ class OneDTabMixin:
             self._setup_background_controls()
             self._preview_contour()
             self._update_sample_info()
-            dtype_name = getattr(new_ds, "data_type", "Polarization calculation")
+            dtype_name = getattr(new_ds, "data_type", "Polarisation calculation")
             self.statusBar().showMessage(
                 f"Applied {dtype_name} to active workspace ({new_ds.source})."
             )
             self._notify_oneD_history_changed(dirty=True)
         except Exception as exc:
             self.dataset = prev_ds
-            logger.exception("Failed to apply polarization calculation: %s", exc)
+            logger.exception("Failed to apply polarisation calculation: %s", exc)
             QMessageBox.critical(
                 self,
                 "Apply Anisotropy Failed",
@@ -2166,12 +2166,15 @@ class OneDTabMixin:
         # with the opened matplotlib diagnostic plots.
         text = f"{summary}\n\nChirp correction has been applied.\n"
         if fit.mode == "wavelet":
-            text += (
-                "\nMethod Reference:\n"
-                "Kefer, O.; Buckup, T.; Kolesnichenko, P. V. Retroactive correction for "
-                "white-light dispersion as an edge-detection problem in ultrafast spectroscopies. "
-                "Applied Optics 2024, 63, 15, 4015-4024. DOI: 10.1364/AO.532878\n\n"
+            from ...citations import cite as _cite
+            from ..cite_dialog import maybe_prompt_method_citation
+
+            maybe_prompt_method_citation(
+                self,
+                ["kefer2024_chirp"],
+                "Wavelet Edge-Detection Chirp Fitting",
             )
+            text += f"\nMethod Reference:\n{_cite(['kefer2024_chirp'])}\n\n"
         text += "Save the correction to a file?"
 
         msg_box = QMessageBox(self)

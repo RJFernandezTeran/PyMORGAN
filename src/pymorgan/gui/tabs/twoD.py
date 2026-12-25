@@ -277,7 +277,7 @@ class TwoDTabMixin:
     def _on_twoD_datatype_changed(self, text: str):
         self.twoD_refresh_dataset_list()
         dt = self._current_twoD_datatype()
-        is_preprocessed = dt in ("P2DAT", "RAL_Proc")
+        is_preprocessed = dt in ("P2DAT", "RAL_Proc", "VPT2_SIM")
         self._set_twoD_phasing_tab_visible(not is_preprocessed)
 
     def _set_twoD_phasing_tab_visible(self, visible: bool):
@@ -492,11 +492,18 @@ class TwoDTabMixin:
             try:
                 from ...twoD.progress import ProgressTracker
 
+                prog_title = (
+                    "Simulating VPT2 2D-IR Dataset"
+                    if dt == "VPT2_SIM"
+                    else "Loading & Processing 2D Dataset"
+                )
                 progress = ProgressTracker(
-                    1, title="Loading & Processing 2D Dataset", label="Initializing..."
+                    1, title=prog_title, label="Initializing..."
                 )
             except Exception:
                 progress = None
+
+        from ...twoD.sim_vpt2 import Vpt2SimulationCancelled
 
         try:
             loaded_ds = pm.load_2D(path, data_type=dt, progress_tracker=progress)
@@ -511,14 +518,14 @@ class TwoDTabMixin:
             loaded_raw_cal_level = getattr(loaded_ds, "cal_level", None)
 
             has_neg_ref = (
-                dt not in ("P2DAT", "RAL_Proc", "HDF5_2D")
+                dt not in ("P2DAT", "RAL_Proc", "HDF5_2D", "VPT2_SIM")
                 and len(loaded_ds.delays) > 1
                 and float(np.nanmin(loaded_ds.delays)) < -0.05
             )
 
             needs_process = (
                 loaded_ds is not None
-                and dt not in ("P2DAT", "RAL_Proc")
+                and dt not in ("P2DAT", "RAL_Proc", "VPT2_SIM")
                 and not (dt == "HDF5_2D" and getattr(loaded_ds, "Z_R", None) is not None)
                 and (
                     loaded_ds.datatype in ("shaper", "interferometer", "FreqDomain")
@@ -572,6 +579,11 @@ class TwoDTabMixin:
                 sub_chk.blockSignals(True)
                 sub_chk.setChecked(bool(has_neg_ref))
                 sub_chk.blockSignals(False)
+        except Vpt2SimulationCancelled:
+            if load_seq != getattr(self, "_twoD_op_seq", 0):
+                return
+            self.statusBar().showMessage("VPT2 2D-IR simulation cancelled.")
+            return
         except Exception as exc:
             if load_seq != getattr(self, "_twoD_op_seq", 0):
                 return
@@ -603,13 +615,18 @@ class TwoDTabMixin:
         )
         cal_str = self.twoD_dataset.calibration_status()
         msg = f"Loaded 2D ({dt_type}): {name} — Probe calibration: {cal_str}"
+        if (
+            self.twoD_dataset.data_type == "VPT2_SIM"
+            and "vpt2_last_elapsed_s" in self.twoD_dataset.units
+        ):
+            msg += f" (simulated in {float(self.twoD_dataset.units['vpt2_last_elapsed_s']):.2f} s)"
         self.statusBar().showMessage(msg)
 
         is_freq_domain = bool(
             getattr(self.twoD_dataset, "is_frequency_domain", False)
             or getattr(self.twoD_dataset, "datatype", None) in ("FreqDomain", "processed")
         )
-        has_time_domain = dt not in ("P2DAT", "RAL_Proc") and not is_freq_domain
+        has_time_domain = dt not in ("P2DAT", "RAL_Proc", "VPT2_SIM") and not is_freq_domain
 
         self._update_twoD_state_selector()
         self._update_twoD_delay_list(prev_delay, prev_idx)
@@ -655,6 +672,18 @@ class TwoDTabMixin:
                 self.twoD_dataset.background_correct(reference=None, do_correct=False)
         else:
             self.twoD_dataset.background_correct(reference=None, do_correct=False)
+
+        if (
+            isinstance(getattr(self.twoD_dataset, "units", None), dict)
+            and self.twoD_dataset.units.get("vpt2_1d_spectrum") is not None
+        ):
+            self._twoD_overlay = self.twoD_dataset.units["vpt2_1d_spectrum"]
+            self._twoD_overlay_path = None
+            _inc_ftir = getattr(self, "twoD_include_ftir_chk", None)
+            if _inc_ftir is not None:
+                _inc_ftir.blockSignals(True)
+                _inc_ftir.setChecked(True)
+                _inc_ftir.blockSignals(False)
 
         self._twoD_preview_contour()
         self._update_twoD_sample_info()
@@ -816,7 +845,15 @@ class TwoDTabMixin:
             else None
         )
         has_detectors = bool(detector_names and len(detector_names) >= 2)
-        needs_row = has_states or has_detectors
+        ds_units = getattr(self.twoD_dataset, "units", None)
+        is_vpt2 = bool(
+            self.twoD_dataset is not None
+            and (
+                getattr(self.twoD_dataset, "data_type", None) == "VPT2_SIM"
+                or (isinstance(ds_units, dict) and bool(ds_units.get("vpt2_eigenstates_path")))
+            )
+        )
+        needs_row = has_states or has_detectors or is_vpt2
 
         row_widget = getattr(self, "_twoD_state_row_widget", None)
         if row_widget is None and needs_row:
@@ -831,7 +868,7 @@ class TwoDTabMixin:
                 row_layout = QHBoxLayout(row_widget)
                 row_layout.setContentsMargins(0, 0, 0, 4)
 
-                state_lbl = QLabel("Polarization State:", row_widget)
+                state_lbl = QLabel("Polarisation State:", row_widget)
                 state_cbx = QComboBox(row_widget)
                 state_cbx.currentTextChanged.connect(self._on_twoD_state_changed)
                 row_layout.addWidget(state_lbl)
@@ -843,18 +880,25 @@ class TwoDTabMixin:
                 row_layout.addWidget(det_lbl)
                 row_layout.addWidget(det_cbx, 1)
 
+                btn_vpt2 = QPushButton("Edit VPT2 Sim…", row_widget)
+                btn_vpt2.setToolTip("Re-open the interactive VPT2 2D-IR Simulator to adjust region, resolution, lineshape, or coherences")
+                btn_vpt2.clicked.connect(lambda _=False: self._open_vpt2_sim_dialog())
+                row_layout.addWidget(btn_vpt2)
+
                 target_layout.insertWidget(0, row_widget)
                 self._twoD_state_row_widget = row_widget
                 self._twoD_state_lbl = state_lbl
                 self._twoD_state_cbx = state_cbx
                 self._twoD_detector_lbl = det_lbl
                 self._twoD_detector_cbx = det_cbx
+                self._twoD_vpt2_edit_btn = btn_vpt2
 
         if row_widget is not None:
             state_lbl = getattr(self, "_twoD_state_lbl", None)
             state_cbx = getattr(self, "_twoD_state_cbx", None)
             det_lbl = getattr(self, "_twoD_detector_lbl", None)
             det_cbx = getattr(self, "_twoD_detector_cbx", None)
+            btn_vpt2 = getattr(self, "_twoD_vpt2_edit_btn", None)
 
             if state_cbx is not None:
                 if has_states:
@@ -882,7 +926,102 @@ class TwoDTabMixin:
                     det_lbl.setVisible(has_detectors)
                 det_cbx.setVisible(has_detectors)
 
+            if btn_vpt2 is not None:
+                btn_vpt2.setVisible(is_vpt2)
+
             row_widget.setVisible(needs_row)
+
+    def apply_vpt2_simulated_dataset(
+        self,
+        ds,
+        *,
+        overlay_1d=None,
+        include_1d: bool = True,
+        source_path: str | None = None,
+    ):
+        """Load a synthesized VPT2 ``Dataset2D`` directly into the active 2D tab."""
+        self._cancel_pending_twoD_shot_rotation()
+        self._next_twoD_op_seq()
+        self.twoD_dataset = ds
+        self._twoD_current_path = source_path or getattr(ds, "source", None)
+        self._twoD_raw_probe = ds.probe.copy() if ds.probe is not None else None
+        self._twoD_raw_cal_level = getattr(ds, "cal_level", None)
+        ds_units = getattr(ds, "units", None)
+        eff_1d = (
+            overlay_1d
+            if overlay_1d is not None
+            else (ds_units.get("vpt2_1d_spectrum") if isinstance(ds_units, dict) else None)
+        )
+        _inc_ftir = getattr(self, "twoD_include_ftir_chk", None)
+        if include_1d and eff_1d is not None:
+            self._twoD_overlay = eff_1d
+            self._twoD_overlay_path = None
+            if _inc_ftir is not None:
+                _inc_ftir.blockSignals(True)
+                _inc_ftir.setChecked(True)
+                _inc_ftir.blockSignals(False)
+        else:
+            self._twoD_overlay = None
+            self._twoD_overlay_path = None
+            if _inc_ftir is not None:
+                _inc_ftir.blockSignals(True)
+                _inc_ftir.setChecked(False)
+                _inc_ftir.blockSignals(False)
+        tabs = getattr(self, "MainTabs", None)
+        if tabs is not None and tabs.currentIndex() != 1:
+            tabs.setCurrentIndex(1)
+        self._update_twoD_state_selector()
+        self._update_twoD_delay_list(None, None)
+        self._set_twoD_phasing_tab_visible(False)
+        self._update_spectral_diffusion_controls_state()
+        if self.twoD_plot_controls is not None:
+            self.twoD_plot_controls.set_dataset(ds, 0)
+        self._twoD_preview_contour()
+        self._update_twoD_sample_info()
+        if hasattr(self, "_twoD_update_other_plot"):
+            self._twoD_update_other_plot()
+        self._set_twoD_dataset_widgets_visible(True)
+        self._update_twoD_single_scan_controls()
+        if hasattr(self, "_update_export_actions_state"):
+            self._update_export_actions_state()
+        self._notify_twoD_history_changed(dirty=True)
+        elapsed = ds.units.get("vpt2_last_elapsed_s") if hasattr(ds, "units") else None
+        if elapsed is not None:
+            self.statusBar().showMessage(
+                f"Applied VPT2 2D-IR simulation ({ds.Z.shape[0]}×{ds.Z.shape[1]}×{ds.Z.shape[2]}, "
+                f"{len(ds.state_names)} states) — simulated in {float(elapsed):.2f} s"
+            )
+
+    def _open_vpt2_sim_dialog(self, initial_path: str | None = None):
+        """Open the interactive VPT2/GVPT2 2D-IR Simulator Dialog."""
+        from ...twoD.sim_vpt2 import Vpt2SimConfig
+        from ..vpt2_sim_dialog import Vpt2SimDialog
+
+        ds = getattr(self, "twoD_dataset", None)
+        units = getattr(ds, "units", None) if ds is not None else None
+        init_cfg = None
+        init_name = None
+        init_regions = None
+        if initial_path is None and isinstance(units, dict):
+            rec_p = units.get("vpt2_recipe_path") or ""
+            eig_p = units.get("vpt2_eigenstates_path") or ""
+            cand = rec_p or eig_p
+            if cand and Path(cand).is_file():
+                initial_path = cand
+            if isinstance(units.get("vpt2_config"), dict):
+                init_cfg = Vpt2SimConfig.from_dict(units["vpt2_config"])
+            init_name = units.get("vpt2_sample_name")
+            if isinstance(units.get("vpt2_regions"), list):
+                init_regions = list(units["vpt2_regions"])
+
+        dlg = Vpt2SimDialog(
+            self,
+            initial_path=initial_path,
+            initial_config=init_cfg,
+            sample_name=init_name,
+            regions=init_regions,
+        )
+        dlg.exec()
 
     def _update_twoD_detector_selector(self):
         """Alias that refreshes the top selector row including the Detector combo box."""
@@ -1186,6 +1325,72 @@ class TwoDTabMixin:
             self._twoD_overlay_path = None
         self._twoD_rerender_preview()
 
+    def _on_twoD_include_psa_toggled(self, checked: bool):
+        if checked and self.twoD_dataset is not None:
+            from ..cite_dialog import maybe_prompt_method_citation
+
+            maybe_prompt_method_citation(
+                self, ["valentine2021_psa"], "Pump Slice Amplitude (PSA)"
+            )
+        self._twoD_rerender_preview()
+
+    def _apply_twoD_psa_top_spectrum(self, psa_kwargs: dict):
+        """Apply custom PSA parameters from ``TwoDPSADialog`` and show on 2D map."""
+        self._twoD_psa_kwargs = dict(psa_kwargs)
+        chk = getattr(self, "twoD_include_psa_chk", None)
+        if chk is not None:
+            chk.blockSignals(True)
+            chk.setChecked(True)
+            chk.blockSignals(False)
+        self._twoD_rerender_preview()
+
+    def _resolve_twoD_top_spectrum(self):
+        """Return ``(top_spectrum, psa_kwargs)`` honoring PyMORGAN 2D tab toggles."""
+        include_ftir = getattr(self, "twoD_include_ftir_chk", None)
+        want_ftir = (
+            include_ftir is not None
+            and include_ftir.isChecked()
+            and self._twoD_overlay is not None
+        )
+        include_psa = getattr(self, "twoD_include_psa_chk", None)
+        want_psa = include_psa is not None and include_psa.isChecked()
+        psa_kw = dict(getattr(self, "_twoD_psa_kwargs", None) or {})
+        psa_kw.setdefault("notify_citation", False)
+
+        if want_ftir and want_psa:
+            ov = self._twoD_overlay
+            if hasattr(ov, "x") and hasattr(ov, "y"):
+                ftir_item = {
+                    "X": ov.x,
+                    "Y": ov.y,
+                    "label": getattr(ov, "label", None) or "FTIR",
+                    "style": "fill",
+                    "color": "#9ca3af",
+                    "alpha": 0.40,
+                }
+            elif isinstance(ov, dict):
+                ftir_item = dict(ov)
+                ftir_item.setdefault("label", "FTIR")
+                ftir_item.setdefault("style", "fill")
+                ftir_item.setdefault("color", "#9ca3af")
+                ftir_item.setdefault("alpha", 0.40)
+            else:
+                fx, fy = ov
+                ftir_item = {
+                    "X": fx,
+                    "Y": fy,
+                    "label": "FTIR",
+                    "style": "fill",
+                    "color": "#9ca3af",
+                    "alpha": 0.40,
+                }
+            return [ftir_item, "psa"], psa_kw
+        if want_psa:
+            return "psa", psa_kw
+        if want_ftir:
+            return self._twoD_overlay, None
+        return None, None
+
     def render_twoD_contour_frame(self, t2_val: float, ax=None, vmin=None, vmax=None):
         """Render a single 2D contour map frame matching the 'Plot Contour' button output."""
         if self.twoD_dataset is None or ax is None:
@@ -1203,10 +1408,7 @@ class TwoDTabMixin:
             pump_axis_val = pump_axis_val.value
         is_vertical = pump_axis_val == "Vertical"
 
-        top_spectrum = None
-        include_ftir = getattr(self, "twoD_include_ftir_chk", None)
-        if include_ftir is not None and include_ftir.isChecked() and self._twoD_overlay is not None:
-            top_spectrum = self._twoD_overlay
+        top_spectrum, psa_kwargs = self._resolve_twoD_top_spectrum()
 
         if vmin is None or vmax is None:
             zmin, zmax = (
@@ -1219,6 +1421,19 @@ class TwoDTabMixin:
             if vmax is None:
                 vmax = zmax
 
+        has_own_top_lbl = (
+            top_spectrum == "psa"
+            or isinstance(top_spectrum, list)
+            or (
+                isinstance(top_spectrum, dict)
+                and bool(
+                    top_spectrum.get("label")
+                    or top_spectrum.get("ylabel_lbl")
+                    or top_spectrum.get("ylabel")
+                )
+            )
+            or bool(getattr(top_spectrum, "label", None))
+        )
         pm.twoD.plot_map(
             self.twoD_dataset,
             t2_val,
@@ -1228,7 +1443,8 @@ class TwoDTabMixin:
             Nskip=kwargs.get("Nskip"),
             white_levels=kwargs.get("white_levels"),
             top_spectrum=top_spectrum,
-            top_label="Overlay" if top_spectrum is not None else None,
+            top_label=(None if (top_spectrum is None or has_own_top_lbl) else "Overlay"),
+            psa_kwargs=psa_kwargs,
             vmin=vmin,
             vmax=vmax,
             text_white_bg=kwargs.get("text_white_bg"),
@@ -1999,6 +2215,7 @@ class TwoDTabMixin:
         active_delay = self.twoD_dataset.delays[active_idx]
 
         options = [
+            "Pump Slice Amplitude (PSA)...",
             "Diagonal",
             "Off-diagonal (parallel offset)",
             "Anti-diagonal",
@@ -2014,6 +2231,19 @@ class TwoDTabMixin:
             self, "Plot Slices", "Choose slice type:", options, 0, False
         )
         if not ok:
+            return
+
+        if choice == "Pump Slice Amplitude (PSA)...":
+            from ..twoD_psa_dialog import TwoDPSADialog
+
+            dlg = TwoDPSADialog(
+                self,
+                self.twoD_dataset,
+                active_delay_idx=active_idx,
+                ftir_overlay=self._twoD_overlay,
+                initial_psa_kwargs=getattr(self, "_twoD_psa_kwargs", None),
+            )
+            dlg.exec()
             return
 
         s = pm.get_settings()
@@ -3687,6 +3917,30 @@ class TwoDTabMixin:
 
             self._update_spectral_diffusion_controls_state()
             self._twoD_rerender_preview()
+            from ..cite_dialog import maybe_prompt_method_citation
+
+            if choice == "CLS (Centre-Line Slope)":
+                maybe_prompt_method_citation(
+                    self, ("kwak2007_cls", "guo2015_lineshape"), "Center Line Slope (CLS)"
+                )
+            elif choice == "IvCLS (Inverse Centre-Line Slope)":
+                maybe_prompt_method_citation(
+                    self,
+                    ("kwak2008_cls", "guo2015_lineshape"),
+                    "Inverse Center Line Slope (IvCLS)",
+                )
+            elif choice == "CLS+IvCLS (both combined)":
+                maybe_prompt_method_citation(
+                    self,
+                    ("kwak2007_cls", "kwak2008_cls", "guo2015_lineshape"),
+                    "CLS & IvCLS Analysis",
+                )
+            elif choice == "NLS (Nodal Line Slope)":
+                maybe_prompt_method_citation(
+                    self,
+                    ("kwac2003_nls", "roberts2006_nls", "guo2015_lineshape"),
+                    "Nodal Line Slope (NLS)",
+                )
             self.statusBar().showMessage(f"{choice} analysis complete.", 4000)
 
         except NotImplementedError as exc:
@@ -3755,10 +4009,7 @@ class TwoDTabMixin:
             pump_axis_val = pump_axis_val.value
         is_vertical = pump_axis_val == "Vertical"
 
-        top_spectrum = None
-        include_ftir = getattr(self, "twoD_include_ftir_chk", None)
-        if include_ftir is not None and include_ftir.isChecked() and self._twoD_overlay is not None:
-            top_spectrum = self._twoD_overlay
+        top_spectrum, psa_kwargs = self._resolve_twoD_top_spectrum()
 
         lst_delay = getattr(self, "twoD_t2delay_lst", None)
         curr_idx = lst_delay.currentIndex().row() if lst_delay is not None else 0
@@ -3844,6 +4095,19 @@ class TwoDTabMixin:
                     zmax = 0.1 * ref_max
 
         try:
+            has_own_top_lbl = (
+                top_spectrum == "psa"
+                or isinstance(top_spectrum, list)
+                or (
+                    isinstance(top_spectrum, dict)
+                    and bool(
+                        top_spectrum.get("label")
+                        or top_spectrum.get("ylabel_lbl")
+                        or top_spectrum.get("ylabel")
+                    )
+                )
+                or bool(getattr(top_spectrum, "label", None))
+            )
             pm.twoD.plot_map(
                 plot_dataset,
                 active_delay,
@@ -3853,7 +4117,8 @@ class TwoDTabMixin:
                 Nskip=kwargs.get("Nskip"),
                 white_levels=kwargs.get("white_levels"),
                 top_spectrum=top_spectrum,
-                top_label="Overlay" if top_spectrum is not None else None,
+                top_label=(None if (top_spectrum is None or has_own_top_lbl) else "Overlay"),
+                psa_kwargs=psa_kwargs,
                 vmin=zmin,
                 vmax=zmax,
                 text_white_bg=kwargs.get("text_white_bg"),

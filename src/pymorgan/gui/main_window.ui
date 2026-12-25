@@ -449,7 +449,7 @@ QTabWidget#MainTabs &gt; QTabBar::tab:!selected {
                   </sizepolicy>
                  </property>
                  <property name="toolTip">
-                  <string>Fit a chirp/dispersion correction curve to the coherent artifact</string>
+                  <string>Fit a chirp/dispersion correction curve to the coherent artefact</string>
                  </property>
                  <property name="styleSheet">
                   <string notr="true">font: bold;
@@ -1767,7 +1767,7 @@ font: bold</string>
                 </size>
                </property>
                <property name="toolTip">
-                <string>Linear threshold for arcsinh color scaling as a percentage of the active amplitude limit.</string>
+                <string>Linear threshold for arcsinh colour scaling as a percentage of the active amplitude limit.</string>
                </property>
                <property name="keyboardTracking">
                 <bool>false</bool>
@@ -2888,7 +2888,7 @@ The magnitude sets the smoothing window width.</string>
                   <item>
                    <widget class="QCheckBox" name="twoD_show_cls_chk">
                     <property name="text">
-                     <string>Show CLS (Center-Line Slope)</string>
+                     <string>Show CLS (Centre-Line Slope)</string>
                     </property>
                    </widget>
                   </item>
@@ -4666,7 +4666,7 @@ The magnitude sets the smoothing window width.</string>
     </property>
     <widget class="QMenu" name="menuAnisotropy">
      <property name="title">
-      <string>Polarization &amp;Anisotropy</string>
+      <string>Polarisation &amp;Anisotropy</string>
      </property>
      <addaction name="actionAnisotropy" />
     </widget>
@@ -4809,10 +4809,10 @@ The magnitude sets the smoothing window width.</string>
   </action>
   <action name="actionAnisotropy">
    <property name="text">
-    <string>Calculate polarization &amp;anisotropy...</string>
+    <string>Calculate polarisation &amp;anisotropy...</string>
    </property>
    <property name="toolTip">
-    <string>Calculate transient polarization anisotropy r(t) from parallel and perpendicular signals</string>
+    <string>Calculate transient polarisation anisotropy r(t) from parallel and perpendicular signals</string>
    </property>
   </action>
   <action name="actionStitchWavelength">
@@ -4971,7 +4971,7 @@ The magnitude sets the smoothing window width.</string>
     <string>&amp;Spectral Diffusion (CLS / Kubo)...</string>
    </property>
    <property name="toolTip">
-    <string>Analyze 2D spectral diffusion (centre line slope / Kubo lineshape) dynamics</string>
+    <string>Analyse 2D spectral diffusion (centre line slope / Kubo lineshape) dynamics</string>
    </property>
   </action>
   <action name="actionTwoDMakeGif">

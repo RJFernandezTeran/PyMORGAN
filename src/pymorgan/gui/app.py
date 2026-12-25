@@ -264,10 +264,14 @@ def main(argv: list[str] | None = None) -> int:
     t_start = _START_TIME if "_START_TIME" in globals() else time.perf_counter()
     raw_args = list(argv) if argv is not None else list(sys.argv)
     cli_targets = _extract_cli_targets(raw_args)
-    # ``--dark`` forces the dark theme regardless of settings.toml; strip it so
-    # Qt does not treat it as an unknown command-line option.
+    # ``--dark`` forces the dark theme regardless of settings.toml; ``--vpt2``
+    # unlocks the hidden VPT2 2D-IR simulator UI for this session. Strip both
+    # so Qt does not treat them as unknown command-line options.
     cli_dark = "--dark" in raw_args
-    args = [a for a in raw_args if a != "--dark"]
+    cli_vpt2 = "--vpt2" in raw_args
+    if cli_vpt2:
+        os.environ["PYMORGAN_ENABLE_VPT2"] = "1"
+    args = [a for a in raw_args if a not in ("--dark", "--vpt2")]
     if not args or Path(args[0]).suffix.lower() in _DIRECT_OPEN_SUFFIXES:
         prog_name = sys.argv[0] if sys.argv else "PyMORGAN"
         args = [prog_name, *args]

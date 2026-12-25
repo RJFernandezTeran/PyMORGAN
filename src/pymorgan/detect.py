@@ -192,6 +192,14 @@ def _detect_hdf5_like(path: Path) -> list[FormatMatch]:
         return matches
 
     if not matches:
+        from .twoD.sim_vpt2 import is_vpt2_eigenstates_file
+
+        if is_vpt2_eigenstates_file(path):
+            matches.append(
+                FormatMatch("2D", "VPT2_SIM", 0.99, "VPT2/GVPT2 eigenstates HDF5", path)
+            )
+
+    if not matches:
         subtype = classify_pymess_h5(path)
         if subtype in ("pump_probe", "shaper_t2_scan"):
             matches.append(FormatMatch("1D", "PyMESS_PP", 0.98, f"PyMESS HDF5 ({subtype})", path))
@@ -325,6 +333,20 @@ def _detect_file(path: Path) -> list[FormatMatch]:
         return [
             FormatMatch("recipe", "PMRECIPE", 1.0, "PyMORGAN recipe file (.pmrecipe.toml)", path)
         ]
+    if suffix == ".toml":
+        from .twoD.sim_vpt2 import is_vpt2_recipe_file
+
+        if is_vpt2_recipe_file(path):
+            return [
+                FormatMatch("2D", "VPT2_SIM", 0.99, "PyMORGAN VPT2 2D-IR recipe (.2dir.toml)", path)
+            ]
+    if suffix == ".json":
+        from .twoD.sim_vpt2 import is_vpt2_eigenstates_file
+
+        if is_vpt2_eigenstates_file(path):
+            return [
+                FormatMatch("2D", "VPT2_SIM", 0.99, "VPT2/GVPT2 eigenstates JSON", path)
+            ]
 
     if suffix == ".pdat":
         if _is_pdat_file(path):

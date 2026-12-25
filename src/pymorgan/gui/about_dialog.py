@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+import time
+from collections.abc import Callable
 
-from PyQt6.QtCore import Qt, QUrl
+from PyQt6.QtCore import QEvent, Qt, QUrl
 from PyQt6.QtGui import QDesktopServices, QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QDialog,
@@ -56,6 +58,8 @@ class ModernAboutDialog(QDialog):
             "scientific accuracy, and the entire repository is continuously tested and verified."
         ),
         trademark_notice: str | None = None,
+        on_secret_clicks: Callable[[], str | None] | None = None,
+        secret_click_count: int = 5,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("ModernAboutDialog")
@@ -79,6 +83,11 @@ class ModernAboutDialog(QDialog):
         self._docs_url = docs_url
         self._ai_credit = ai_credit
         self._trademark_notice = trademark_notice
+        self._on_secret_clicks = on_secret_clicks
+        self._secret_click_count = max(1, int(secret_click_count))
+        self._secret_clicks = 0
+        self._last_secret_click = 0.0
+        self._lbl_title: QLabel | None = None
 
         self.setWindowTitle(title)
         self.setFixedSize(700, 575 if trademark_notice else 540)
@@ -233,6 +242,9 @@ class ModernAboutDialog(QDialog):
 
         lbl_title = QLabel(f"{self._app_name} v{self._version}")
         lbl_title.setObjectName("lblTitle")
+        self._lbl_title = lbl_title
+        if self._on_secret_clicks is not None:
+            lbl_title.installEventFilter(self)
 
         lbl_subtitle = QLabel(self._subtitle)
         lbl_subtitle.setObjectName("lblSubtitle")
@@ -426,6 +438,26 @@ class ModernAboutDialog(QDialog):
             QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.abspath(self._docs_html_path)))
         elif self._docs_url:
             QDesktopServices.openUrl(QUrl(self._docs_url))
+
+    def eventFilter(self, obj, event) -> bool:
+        if (
+            self._on_secret_clicks is not None
+            and obj is self._lbl_title
+            and event.type() == QEvent.Type.MouseButtonPress
+            and event.button() == Qt.MouseButton.LeftButton
+        ):
+            now = time.monotonic()
+            if now - self._last_secret_click > 2.5:
+                self._secret_clicks = 0
+            self._last_secret_click = now
+            self._secret_clicks += 1
+            if self._secret_clicks >= self._secret_click_count:
+                self._secret_clicks = 0
+                msg = self._on_secret_clicks()
+                if msg:
+                    QMessageBox.information(self, self._app_name, str(msg))
+            return True
+        return super().eventFilter(obj, event)
 
     def _on_open_manual(self) -> None:
         """Locate and open the user manual PDF using the default desktop PDF reader."""

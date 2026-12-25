@@ -233,7 +233,7 @@ class ScatterRemovalDialog(QDialog):
         self.ctrl_layout.addWidget(hdr)
 
         desc = QLabel(
-            "Separates localized pump scatter from broadband background and solves "
+            "Separates localised pump scatter from broadband background and solves "
             "joint scatter + smooth TA fits per delay (and per scan when available)."
         )
         desc.setWordWrap(True)
@@ -360,7 +360,7 @@ class ScatterRemovalDialog(QDialog):
         h_wt.addWidget(self.spin_taper)
         v_bands.addLayout(h_wt)
 
-        self.chk_allow_pos = QCheckBox("Also auto-detect positive artifacts")
+        self.chk_allow_pos = QCheckBox("Also auto-detect positive artefacts")
         self.chk_allow_pos.setChecked(bool(self._init_prev.get("allow_positive", False)))
         v_bands.addWidget(self.chk_allow_pos)
 

@@ -437,7 +437,7 @@ class KuboDialog(QDialog):
         top_canvas_bar.addWidget(QLabel("4th Panel View:"))
         self.diag_view_cb = QComboBox()
         self.diag_view_cb.addItems([
-            "1. Optimization Trajectory (Δ₁ vs τc)",
+            "1. Optimisation Trajectory (Δ₁ vs τc)",
             "2. 1D Spectral Cuts (Diagonal & Probe Slice)",
             "3. FFCF C(t) Decay & t₂ Kinetics",
             "4. 1st-Order FTIR Fit vs. Experiment",
@@ -694,7 +694,7 @@ class KuboDialog(QDialog):
         self.pos_tol_spin.setRange(0.5, 200.0)
         self.pos_tol_spin.setValue(8.0)
         self.pos_tol_spin.setSingleStep(1.0)
-        self.pos_tol_spin.setToolTip("Allowed ± excursion around initial ω₁ (and ω₃) during optimization.")
+        self.pos_tol_spin.setToolTip("Allowed ± excursion around initial ω₁ (and ω₃) during optimisation.")
         solver_grid.addWidget(self.pos_tol_spin, 2, 1)
 
         solver_grid.addWidget(QLabel("Anharm Δ Bounds (cm⁻¹):"), 2, 2)
@@ -1909,7 +1909,7 @@ class KuboDialog(QDialog):
                     )
             ax3.set_xlabel(r"Correlation Time $\tau_{c,1}$ (ps)")
             ax3.set_ylabel(r"Fluctuation Amplitude $\Delta_{1}$ ($\mathrm{cm}^{-1}$)")
-            ax3.set_title("Optimization Trajectory (Kubo Coordinates)")
+            ax3.set_title("Optimisation Trajectory (Kubo Coordinates)")
             ax3.grid(True, linestyle="--", alpha=0.35)
 
         elif mode_idx == 1 and state is not None:
@@ -1948,7 +1948,7 @@ class KuboDialog(QDialog):
             )
             ax3.axhline(0.0, color="gray", linewidth=0.7, alpha=0.5)
             ax3.set_xlabel(r"Probe Frequency $\omega_3$ ($\mathrm{cm}^{-1}$)")
-            ax3.set_ylabel(r"Normalized $\Delta A$")
+            ax3.set_ylabel(r"Normalised $\Delta A$")
             ax3.set_title(rf"1D Probe Slice at $\omega_1$ = {self.pump_axis[p_idx]:.1f} $\mathrm{{cm}}^{{-1}}$")
             ax3.legend(loc="best", fontsize=8)
             ax3.grid(True, linestyle="--", alpha=0.35)
@@ -2029,7 +2029,7 @@ class KuboDialog(QDialog):
                     label="Simulated Kubo 1D Absorption",
                 )
             ax3.set_xlabel(r"Frequency $\omega$ ($\mathrm{cm}^{-1}$)")
-            ax3.set_ylabel("Normalized Absorbance")
+            ax3.set_ylabel("Normalised Absorbance")
             ax3.set_title("1st-Order Linear Absorption (FTIR)")
             ax3.legend(loc="best", fontsize=8)
             ax3.grid(True, linestyle="--", alpha=0.35)
@@ -2644,15 +2644,20 @@ class KuboDialog(QDialog):
         self._notify_parent_fit_updated()
         self.update_plots()
 
+        from ..citations import cite as _cite
+        from .cite_dialog import maybe_prompt_method_citation
+
+        maybe_prompt_method_citation(
+            self,
+            ["robben2021_kubo"],
+            "Direct Kubo 2D-IR Fitting",
+        )
         QMessageBox.information(
             self,
             "Fit Complete",
             f"Fit across {len(fit_delays)} delay(s) completed successfully!\n\n"
             f"Solver: {solver.upper()} | Parallel: {parallel_mode} ({workers} workers)\n\n"
-            f"Method Reference:\n"
-            f"Robben, K. C.; Cheatum, C. M. Least-Squares Fitting of Multidimensional Spectra "
-            f"to Kubo Line-Shape Models. J. Phys. Chem. B 2021, 125, 46, 12876-12891.\n"
-            f"DOI: 10.1021/acs.jpcb.1c08764",
+            f"Method Reference:\n{_cite(['robben2021_kubo'])}",
         )
 
     # ------------------------------------------------------------------ #

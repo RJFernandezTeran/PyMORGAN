@@ -337,13 +337,13 @@ class MainWindow(
             "twoD_apply_reprocess_btn": "Reprocess phasing and FT data",
             "twoD_plot_sd_kinetics_btn": "Plot spectral diffusion centre line slope (CLS) kinetics",
             "twoD_timedomain_fit_btn": "Fit 2D time-domain signals",
-            "twoD_spectral_diffusion_btn": "Analyze 2D spectral diffusion (CLS/ellipticity) dynamics",
+            "twoD_spectral_diffusion_btn": "Analyse 2D spectral diffusion (CLS/ellipticity) dynamics",
             "twoD_make_gif_btn": "Export animated GIF or video movie of 2D contour plots vs t2 delay",
             "twoD_gaussian_fit_btn": "Fit 2D Gaussian models with GSB/ESA pairs and cross-peaks",
             "twoD_subtract_spectra_btn": "Subtract reference 2D dataset spectrum with scaling",
             "twoD_integral_dynamics_btn": "Integrate 2D spectral volume ROI across population delays",
             "twoD_PC_restore": "Restore default zoom and axis limits for 2D preview",
-            "twoD_PC_sync": "Synchronize 2D plot axis limits across subtabs",
+            "twoD_PC_sync": "Synchronise 2D plot axis limits across subtabs",
             "twoD_PC_cropBox": "Interactive box crop: drag a rectangle on the 2D contour plot, press Enter to open Crop dialog (Esc or click again to cancel)",
             "PP_sampleInfo_popup_btn": "Open full sample info in a larger window (read-only, copyable)",
             "twoD_sampleInfo_popup_btn": "Open full sample info in a larger window (read-only, copyable)",
@@ -1583,11 +1583,18 @@ class MainWindow(
             lst_2d.doubleClicked.connect(self._on_twoD_item_double_clicked)
             lst_2d.installEventFilter(self)
 
-        # Wire up 2D tab
+        # Wire up 2D tab (VPT2_SIM is gated behind the hidden enable_vpt2 flag)
         combo_2d = getattr(self, "twoD_datatype_cbx", None)
         if combo_2d is not None:
             default_type_2d = getattr(pm.get_settings(), "default_twoD_datatype", "P2DAT")
-            populate_datatype_combo(combo_2d, pm.twoD.available_map_loaders(), default_type_2d)
+            loaders_2d = [
+                n
+                for n in pm.twoD.available_map_loaders()
+                if self._vpt2_mode_enabled() or n != "VPT2_SIM"
+            ]
+            if not self._vpt2_mode_enabled() and default_type_2d == "VPT2_SIM":
+                default_type_2d = "P2DAT"
+            populate_datatype_combo(combo_2d, loaders_2d, default_type_2d)
             combo_2d.currentTextChanged.connect(self._on_twoD_datatype_changed)
             self._on_twoD_datatype_changed(combo_2d.currentText())
 
@@ -1628,10 +1635,38 @@ class MainWindow(
         if combo_2d is not None:
             self._on_twoD_datatype_changed(combo_2d.currentText())
 
-        # Connect overlay checkbox
+        # Connect overlay checkbox and place "Include PSA" beside it on the same row
+        # so the 2D Process panel does not gain extra vertical height.
+        self._twoD_psa_kwargs: dict | None = None
         _include_ftir = getattr(self, "twoD_include_ftir_chk", None)
         if _include_ftir is not None:
             _include_ftir.toggled.connect(self._on_twoD_include_ftir_toggled)
+            _parent_w = _include_ftir.parentWidget()
+            _parent_lay = _parent_w.layout() if _parent_w is not None else None
+            if _parent_lay is not None and not hasattr(self, "twoD_include_psa_chk"):
+                from PyQt6.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout
+
+                self.twoD_include_psa_chk = QCheckBox("Include PSA", _parent_w)
+                self.twoD_include_psa_chk.setToolTip(
+                    "Show Pump Slice Amplitude (PSA) of the active t\u2082 delay in the top marginal panel"
+                )
+                self.twoD_include_psa_chk.toggled.connect(self._on_twoD_include_psa_toggled)
+                if isinstance(_parent_lay, QGridLayout):
+                    _norm_chk = getattr(self, "twoD_normalise_chk", None)
+                    _parent_lay.removeWidget(_include_ftir)
+                    if _norm_chk is not None:
+                        _parent_lay.removeWidget(_norm_chk)
+                    _row_lay = QHBoxLayout()
+                    _row_lay.setContentsMargins(0, 0, 0, 0)
+                    _row_lay.setSpacing(6)
+                    _row_lay.addWidget(_include_ftir)
+                    _row_lay.addWidget(self.twoD_include_psa_chk)
+                    if _norm_chk is not None:
+                        _row_lay.addWidget(_norm_chk)
+                    _row_lay.addStretch(1)
+                    _parent_lay.addLayout(_row_lay, 2, 0, 1, 2)
+                else:
+                    _parent_lay.addWidget(self.twoD_include_psa_chk)
 
         # Connect probe autocalibration checkbox
         _auto_cal_chk = getattr(self, "twoD_auto_cal_chk", None)
@@ -1817,6 +1852,20 @@ class MainWindow(
             menu_export.addAction(act_glot)
             self.actionExportGlotaran = act_glot
             self._update_export_actions_state()
+
+        menu_2d = getattr(self, "menuTwoDAnalysis", None)
+        if menu_2d is not None and not hasattr(self, "actionVpt2Simulator"):
+            act_sim = QAction("Simulate 2D-IR from VPT2 Eigenstates...", self)
+            act_sim.setShortcut(QKeySequence("Ctrl+Shift+M"))
+            act_sim.setToolTip(
+                "Synthesise 2D-IR spectra on the fly from ORCA_2DIR eigenstates.json / .2dir.toml recipes"
+            )
+            act_sim.triggered.connect(lambda _=False: self._open_vpt2_sim_dialog())
+            sep = menu_2d.addSeparator()
+            menu_2d.addAction(act_sim)
+            self._vpt2_menu_separator = sep
+            self.actionVpt2Simulator = act_sim
+            self._sync_vpt2_ui_visibility()
 
         menu_help = getattr(self, "menuHelp", None)
         if menu_help is not None and not hasattr(self, "actionCheckUpdates"):
@@ -2676,6 +2725,55 @@ class MainWindow(
             ),
         )
 
+    @staticmethod
+    def _vpt2_mode_enabled() -> bool:
+        from ..settings import vpt2_mode_enabled
+
+        return vpt2_mode_enabled()
+
+    def _sync_vpt2_ui_visibility(self) -> None:
+        """Show or hide VPT2 menu action, shortcut, and 2D dropdown entry live."""
+        enabled = self._vpt2_mode_enabled()
+        sep = getattr(self, "_vpt2_menu_separator", None)
+        if sep is not None:
+            sep.setVisible(enabled)
+        act = getattr(self, "actionVpt2Simulator", None)
+        if act is not None:
+            act.setVisible(enabled)
+            act.setEnabled(enabled)
+        combo_2d = getattr(self, "twoD_datatype_cbx", None)
+        if combo_2d is not None:
+            current_dt = get_combo_datatype(combo_2d, "P2DAT")
+            loaders_2d = [
+                n
+                for n in pm.twoD.available_map_loaders()
+                if enabled or n != "VPT2_SIM"
+            ]
+            if not enabled and current_dt == "VPT2_SIM":
+                current_dt = "P2DAT"
+            populate_datatype_combo(combo_2d, loaders_2d, current_dt)
+
+    def _toggle_vpt2_mode_secret(self) -> str:
+        """Hidden toggle invoked by 5-clicking the About dialog title."""
+        new_state = not self._vpt2_mode_enabled()
+        if not new_state:
+            os.environ.pop("PYMORGAN_ENABLE_VPT2", None)
+        pm.update_settings(enable_vpt2=new_state)
+        try:
+            pm.save_settings()
+        except Exception:
+            logger.debug("Could not persist enable_vpt2 to settings.toml", exc_info=True)
+        self._sync_vpt2_ui_visibility()
+        msg = (
+            "VPT2 2D-IR Simulator mode ENABLED."
+            if new_state
+            else "VPT2 2D-IR Simulator mode HIDDEN."
+        )
+        sb = self.statusBar()
+        if sb is not None:
+            sb.showMessage(msg, 5000)
+        return msg
+
     def _about(self):
         """Show the modern dark-themed About dialog."""
         from pymorgan.__about__ import __author__, __email__
@@ -2729,6 +2827,7 @@ class MainWindow(
                 "is an independent open-source project and is not affiliated with or endorsed "
                 "by these vendors."
             ),
+            on_secret_clicks=self._toggle_vpt2_mode_secret,
         )
         dlg.exec()
 

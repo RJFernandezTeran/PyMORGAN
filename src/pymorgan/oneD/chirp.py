@@ -1522,6 +1522,7 @@ def fit_chirp_wavelet(
     should_cancel: Callable[[], bool] | None = None,
     preview_callback: Callable[[float, np.ndarray, np.ndarray, np.ndarray, float], None]
     | None = None,
+    notify_citation: bool = True,
 ) -> ChirpFit:
     """Wavelet-based edge-detection fit at every probe pixel + Cauchy dispersion fit.
 
@@ -1639,13 +1640,18 @@ def fit_chirp_wavelet(
         fit_wl[valid], Pfit[valid, 0], n_terms=n_cauchy_terms, lambda_ref=cauchy_lambda_ref
     )
 
+    from ..citations import cite as _cite
+    from ..citations import notify_citation as _notify_citation
+
+    _notify_citation(
+        ["kefer2024_chirp"],
+        method="Wavelet Edge-Detection Chirp Fit",
+        emit=notify_citation,
+    )
     logger.info(
-        "\n%s\nWavelet Edge-Detection Chirp Fit Completed.\nMethod Reference:\n"
-        "  Kefer, O.; Buckup, T.; Kolesnichenko, P. V. Retroactive correction for\n"
-        "  white-light dispersion as an edge-detection problem in ultrafast spectroscopies.\n"
-        "  Applied Optics 2024, 63, 15, 4015-4024.\n"
-        "  DOI: 10.1364/AO.532878\n%s\n",
+        "\n%s\nWavelet Edge-Detection Chirp Fit Completed.\nMethod Reference:\n  %s\n%s\n",
         "=" * 80,
+        _cite(["kefer2024_chirp"]),
         "=" * 80,
     )
 

@@ -443,6 +443,7 @@ class Dataset2D:
                 "UoS_2DIR",
                 "RAL_RAW",
                 "RAL_Proc",
+                "VPT2_SIM",
             ) or getattr(loader, "__name__", None) in (
                 "read_MESS_2DIR",
                 "read_PyMESS_2D",
@@ -450,6 +451,7 @@ class Dataset2D:
                 "read_UoS_2DIR",
                 "read_RAL_RAW",
                 "read_RAL_Proc",
+                "read_VPT2_SIM",
             ):
                 res = loader(str(path), progress_tracker=progress_tracker)
             else:
@@ -457,6 +459,10 @@ class Dataset2D:
         except (KeyError, FileNotFoundError):
             raise
         except Exception as exc:
+            from .sim_vpt2 import Vpt2SimulationCancelled
+
+            if isinstance(exc, Vpt2SimulationCancelled):
+                raise
             if explicit_type:
                 from ..detect import detect_format
 
@@ -529,12 +535,14 @@ class Dataset2D:
             "UoS_2DIR",
             "RAL_RAW",
             "RAL_Proc",
+            "VPT2_SIM",
         ) and loader_name not in (
             "read_PyMESS_2D",
             "read_QuickControl_2D",
             "read_UoS_2DIR",
             "read_RAL_RAW",
             "read_RAL_Proc",
+            "read_VPT2_SIM",
         ):
             cal_path = None
             if folder.is_dir():
@@ -587,6 +595,8 @@ class Dataset2D:
                 cal_source = "Dataset probe axis (RAL_Proc CSV)"
             elif data_type in ("UoS_2DIR", "RAL_RAW"):
                 cal_source = f"Dataset probe axis ({data_type})"
+            elif data_type == "VPT2_SIM":
+                cal_source = "VPT2 Anharmonic Simulation (cm-1)"
 
         return cls(
             Z,
@@ -1724,6 +1734,16 @@ class Dataset2D:
         from . import analyse
 
         return analyse.nodal_line_slope(self, *args, **kwargs)
+
+    def pump_slice_amplitude(self, t2=None, **kwargs):
+        """Compute Pump Slice Amplitude (PSA) spectra (Valentine et al. 2021)."""
+        from . import analyse
+
+        return analyse.pump_slice_amplitude(self, t2=t2, **kwargs)
+
+    def psa(self, t2=None, **kwargs):
+        """Short alias for :meth:`pump_slice_amplitude`."""
+        return self.pump_slice_amplitude(t2=t2, **kwargs)
 
     def doKuboFit(self, *args, **kwargs):
         """Perform direct Kubo model fitting on the signal cube."""

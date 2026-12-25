@@ -6,8 +6,15 @@ other dynamics analyses will be added here and exposed through the same stage.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
 import numpy as np
 
+from ..citations import cite as _cite
+from ..citations import notify_citation as _notify_citation
 from ..log import get_logger
 from ..oneD.dataset import Dataset1D
 
@@ -482,10 +489,29 @@ def _refine_extremum(x_search, z_search, want_min: bool, method: str, factor: in
     return x_peak, z_peak
 
 
-def center_line_slope(data, inverse=False, both=False, pump_range=None, probe_range=None, t2_range=None) -> np.ndarray:
+def center_line_slope(
+    data,
+    inverse=False,
+    both=False,
+    pump_range=None,
+    probe_range=None,
+    t2_range=None,
+    notify_citation: bool = True,
+) -> np.ndarray:
     """Centre-line-slope (CLS) analysis of t2 dynamics."""
     from ..settings import get_settings
     s = get_settings()
+
+    if both:
+        cls_keys = ("kwak2007_cls", "kwak2008_cls", "guo2015_lineshape")
+        cls_label = "CLS & IvCLS Analysis"
+    elif inverse:
+        cls_keys = ("kwak2008_cls", "guo2015_lineshape")
+        cls_label = "Inverse Center Line Slope (IvCLS)"
+    else:
+        cls_keys = ("kwak2007_cls", "guo2015_lineshape")
+        cls_label = "Center Line Slope (CLS)"
+    _notify_citation(cls_keys, method=cls_label, emit=notify_citation)
 
     # Retrieve configuration parameters
     sd_intensity_threshold = getattr(s, "sd_intensity_threshold", 0.1)
@@ -628,10 +654,22 @@ def center_line_slope(data, inverse=False, both=False, pump_range=None, probe_ra
         return np.column_stack([delays, cls_slopes])
 
 
-def nodal_line_slope(data, pump_range=None, probe_range=None, t2_range=None) -> np.ndarray:
+def nodal_line_slope(
+    data,
+    pump_range=None,
+    probe_range=None,
+    t2_range=None,
+    notify_citation: bool = True,
+) -> np.ndarray:
     """Nodal line slope (NLS) analysis of t2 dynamics."""
     from ..settings import get_settings
     s = get_settings()
+
+    _notify_citation(
+        ("kwac2003_nls", "roberts2006_nls", "guo2015_lineshape"),
+        method="Nodal Line Slope (NLS)",
+        emit=notify_citation,
+    )
 
     sd_peak_range = getattr(s, "sd_peak_range", 10.0)
     sd_interpolation_factor = int(getattr(s, "sd_interpolation_factor", 4))
@@ -1458,3 +1496,625 @@ def fit_2d_gaussian_global(
 
 
 fit_2d_peak_global = fit_2d_gaussian_global
+
+
+# ---------------------------------------------------------------------------
+# Pump Slice Amplitude (PSA) — Valentine, Al-Mualem, & Baiz (J. Phys. Chem. A 2021)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PSAMetrics:
+    """Summary peak metrics computed from a 1-D spectrum (PSA, diagonal, or FTIR)."""
+
+    com: float
+    peak_max: float
+    peak_max_interp: float
+    fwhm: float
+    peak_value: float
+    freq_range: tuple[float, float]
+
+
+def _coerce_spectrum_xy(spectrum) -> tuple[np.ndarray, np.ndarray, str | None]:
+    """Coerce a Spectrum, overlay dict, or ``(x, y)`` pair into ``(x, y, label)``."""
+    if hasattr(spectrum, "x") and hasattr(spectrum, "y"):
+        return (
+            np.asarray(spectrum.x, dtype=float),
+            np.asarray(spectrum.y, dtype=float),
+            getattr(spectrum, "label", None),
+        )
+    if isinstance(spectrum, dict):
+        return (
+            np.asarray(spectrum["X"], dtype=float),
+            np.asarray(spectrum["Y"], dtype=float),
+            spectrum.get("label"),
+        )
+    x, y = spectrum
+    return np.asarray(x, dtype=float), np.asarray(y, dtype=float), None
+
+
+def compute_peak_metrics(
+    freq: np.ndarray,
+    signal: np.ndarray,
+    freq_range: tuple[float, float] | None = None,
+) -> PSAMetrics:
+    """Compute Center of Mass (COM), Peak Maximum, and FWHM for a 1-D spectrum.
+
+    Follows Valentine, Al-Mualem, & Baiz (*J. Phys. Chem. A* **2021**, *125*(29),
+    6498–6504), Fig. 3 / Table S1.
+    """
+    x = np.asarray(freq, dtype=float).ravel()
+    y = np.asarray(signal, dtype=float).ravel()
+    if x.size == 0 or y.size == 0 or x.size != y.size:
+        return PSAMetrics(
+            com=float("nan"),
+            peak_max=float("nan"),
+            peak_max_interp=float("nan"),
+            fwhm=float("nan"),
+            peak_value=float("nan"),
+            freq_range=(float("nan"), float("nan")),
+        )
+
+    order = np.argsort(x)
+    x = x[order]
+    y = y[order]
+
+    if freq_range is not None:
+        lo, hi = min(float(freq_range[0]), float(freq_range[1])), max(
+            float(freq_range[0]), float(freq_range[1])
+        )
+    else:
+        lo, hi = float(np.nanmin(x)), float(np.nanmax(x))
+
+    mask = (x >= lo) & (x <= hi) & np.isfinite(x) & np.isfinite(y)
+    wx = x[mask]
+    yx = y[mask]
+    if wx.size == 0:
+        return PSAMetrics(
+            com=float("nan"),
+            peak_max=float("nan"),
+            peak_max_interp=float("nan"),
+            fwhm=float("nan"),
+            peak_value=float("nan"),
+            freq_range=(lo, hi),
+        )
+
+    ypos = np.clip(yx, 0.0, None)
+    denom = float(np.sum(ypos))
+    com = float(np.sum(wx * ypos) / denom) if denom > 0.0 else float("nan")
+
+    imax = int(np.argmax(yx))
+    peak_max = float(wx[imax])
+    peak_value = float(yx[imax])
+
+    peak_max_interp = peak_max
+    if 0 < imax < wx.size - 1:
+        x0, x1, x2 = wx[imax - 1], wx[imax], wx[imax + 1]
+        y0, y1, y2 = yx[imax - 1], yx[imax], yx[imax + 1]
+        # Uniform-safe 3-point quadratic vertex fit
+        dx1 = x1 - x0
+        dx2 = x2 - x1
+        if dx1 > 0 and dx2 > 0:
+            denom_q = (x0 - x1) * (x0 - x2) * (x1 - x2)
+            if denom_q != 0.0:
+                a = (x2 * (y1 - y0) + x1 * (y0 - y2) + x0 * (y2 - y1)) / denom_q
+                b = (
+                    x2 * x2 * (y0 - y1) + x1 * x1 * (y2 - y0) + x0 * x0 * (y1 - y2)
+                ) / denom_q
+                if a < 0.0:
+                    xv = -b / (2.0 * a)
+                    if x0 <= xv <= x2:
+                        peak_max_interp = float(xv)
+
+    fwhm = float("nan")
+    if peak_value > 0.0 and wx.size >= 2:
+        half = 0.5 * peak_value
+        left = None
+        for i in range(imax, 0, -1):
+            if yx[i - 1] <= half <= yx[i]:
+                dy = yx[i] - yx[i - 1]
+                t = (half - yx[i - 1]) / dy if dy != 0.0 else 0.0
+                left = float(wx[i - 1] + t * (wx[i] - wx[i - 1]))
+                break
+        right = None
+        for i in range(imax, wx.size - 1):
+            if yx[i] >= half >= yx[i + 1]:
+                dy = yx[i] - yx[i + 1]
+                t = (yx[i] - half) / dy if dy != 0.0 else 0.0
+                right = float(wx[i] + t * (wx[i + 1] - wx[i]))
+                break
+        if left is not None and right is not None:
+            fwhm = float(right - left)
+
+    return PSAMetrics(
+        com=com,
+        peak_max=peak_max,
+        peak_max_interp=peak_max_interp,
+        fwhm=fwhm,
+        peak_value=peak_value,
+        freq_range=(lo, hi),
+    )
+
+
+def _normalize_baseline_mode(baseline: str, poly_order: int) -> tuple[str, int | None]:
+    mode = str(baseline).strip().lower()
+    if mode in ("none", "off", "false", ""):
+        return "none", None
+    if mode in ("constant", "const", "offset"):
+        return "constant", 0
+    if mode in ("linear", "lin"):
+        return "linear", 1
+    if mode in ("quadratic", "quad"):
+        return "quadratic", 2
+    if mode == "poly":
+        order = int(poly_order)
+        if order < 0:
+            raise ValueError(f"poly_order must be >= 0, got {poly_order}.")
+        return "poly", order
+    raise ValueError(
+        f"Unknown baseline mode {baseline!r}. Expected 'linear', 'constant', "
+        "'quadratic', 'poly', or 'none'."
+    )
+
+
+def _resolve_baseline_regions(
+    pump: np.ndarray,
+    baseline_regions: Sequence[tuple[float, float]] | None,
+    edge_fraction: float,
+) -> tuple[tuple[float, float], ...]:
+    if baseline_regions is not None:
+        regs = []
+        for r in baseline_regions:
+            a, b = float(r[0]), float(r[1])
+            regs.append((min(a, b), max(a, b)))
+        return tuple(regs)
+
+    frac = float(edge_fraction)
+    if not (0.0 < frac < 0.5):
+        raise ValueError(f"edge_fraction must be in (0, 0.5), got {edge_fraction}.")
+    ps = np.sort(np.asarray(pump, dtype=float))
+    n = ps.size
+    if n < 4:
+        return ((float(ps[0]), float(ps[0])), (float(ps[-1]), float(ps[-1])))
+    k = max(2, int(round(frac * n)))
+    k = min(k, n // 2)
+    return (
+        (float(ps[0]), float(ps[k - 1])),
+        (float(ps[n - k]), float(ps[-1])),
+    )
+
+
+def _fit_psa_baseline(
+    pump: np.ndarray,
+    psa_raw_1d: np.ndarray,
+    mode: str,
+    order: int | None,
+    regions: tuple[tuple[float, float], ...],
+) -> np.ndarray:
+    if mode == "none" or order is None or not regions:
+        return np.zeros_like(psa_raw_1d, dtype=float)
+
+    bmask = np.zeros(pump.size, dtype=bool)
+    for lo, hi in regions:
+        bmask |= (pump >= lo) & (pump <= hi)
+    valid = bmask & np.isfinite(pump) & np.isfinite(psa_raw_1d)
+    n_valid = int(np.sum(valid))
+    if n_valid == 0:
+        return np.zeros_like(psa_raw_1d, dtype=float)
+
+    if order == 0 or n_valid < order + 1:
+        const_val = float(np.mean(psa_raw_1d[valid]))
+        return np.full_like(psa_raw_1d, const_val, dtype=float)
+
+    x_fit = pump[valid]
+    y_fit = psa_raw_1d[valid]
+    # Shift/scale for numerical conditioning across high wavenumbers
+    xc = float(np.mean(x_fit))
+    xs = float(np.std(x_fit)) or 1.0
+    coeffs = np.polyfit((x_fit - xc) / xs, y_fit, deg=order)
+    return np.polyval(coeffs, (pump - xc) / xs)
+
+
+@dataclass
+class PSAResult:
+    """Result container for Pump Slice Amplitude (PSA) analysis.
+
+    For a single requested ``t2``, ``psa``, ``psa_raw``, and ``baseline`` are
+    1-D arrays of shape ``(Npump,)`` and ``t2`` holds the resolved waiting time.
+    For multi-``t2`` extraction (``t2=None`` or a sequence), those arrays have
+    shape ``(Npump, Nt2)`` and ``t2`` is ``None``.
+    """
+
+    pump: np.ndarray
+    psa: np.ndarray
+    psa_raw: np.ndarray
+    baseline: np.ndarray
+    t2: float | None
+    delays: np.ndarray
+    baseline_mode: str
+    baseline_regions: tuple[tuple[float, float], ...]
+    probe_range: tuple[float, float] | None
+    diag_window: tuple[float, float] | None
+    units: dict[str, Any]
+    source: str | None = None
+    citation_keys: tuple[str, ...] = ("valentine2021_psa",)
+
+    @property
+    def is_multi_t2(self) -> bool:
+        return self.psa.ndim == 2
+
+    @property
+    def citation(self) -> str:
+        return _cite(self.citation_keys)
+
+    def _slice_1d(self, t2_index: int = 0, *, use_raw: bool = False) -> np.ndarray:
+        arr = self.psa_raw if use_raw else self.psa
+        if arr.ndim == 1:
+            return np.asarray(arr, dtype=float)
+        idx = int(t2_index)
+        if idx < -arr.shape[1] or idx >= arr.shape[1]:
+            raise IndexError(
+                f"t2_index {t2_index} out of range for {arr.shape[1]} delay(s)."
+            )
+        return np.asarray(arr[:, idx], dtype=float)
+
+    def peak_metrics(
+        self,
+        freq_range: tuple[float, float] | None = None,
+        t2_index: int = 0,
+        *,
+        use_raw: bool = False,
+    ) -> PSAMetrics:
+        """Return COM, Peak Maximum, and FWHM for the selected delay slice."""
+        y = self._slice_1d(t2_index=t2_index, use_raw=use_raw)
+        return compute_peak_metrics(self.pump, y, freq_range=freq_range)
+
+    def transition_dipole_ratio(
+        self,
+        ftir,
+        *,
+        t2_index: int = 0,
+        shift: float = 0.0,
+        ftir_threshold: float = 0.10,
+        normalize: bool = True,
+        use_raw: bool = False,
+        notify_citation: bool = True,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Compute relative transition dipole strength ``|mu_01|^2 ~ PSA / FTIR``.
+
+        Evaluates the shifted FTIR spectrum on ``self.pump`` and divides the
+        non-negative PSA over the support where ``FTIR >= ftir_threshold * max(FTIR)``.
+        Returns ``(pump, ratio, ftir_interp)``.
+        """
+        _notify_citation(
+            ("valentine2021_psa", "grechko2012_tds"),
+            method="PSA / FTIR Transition Dipole Strength Ratio",
+            emit=notify_citation,
+        )
+        psa_1d = self._slice_1d(t2_index=t2_index, use_raw=use_raw)
+        fx, fy, _ = _coerce_spectrum_xy(ftir)
+        fx_s = np.asarray(fx, dtype=float) + float(shift)
+        fy_s = np.asarray(fy, dtype=float)
+        order = np.argsort(fx_s)
+        fx_s = fx_s[order]
+        fy_s = fy_s[order]
+
+        ftir_interp = np.interp(self.pump, fx_s, fy_s, left=np.nan, right=np.nan)
+        if not np.any(np.isfinite(ftir_interp)):
+            return self.pump.copy(), np.full_like(self.pump, np.nan), ftir_interp
+
+        fmax = float(np.nanmax(ftir_interp))
+        if not np.isfinite(fmax) or fmax <= 0.0:
+            return self.pump.copy(), np.full_like(self.pump, np.nan), ftir_interp
+
+        thr = float(ftir_threshold) * fmax
+        mask = np.isfinite(ftir_interp) & np.isfinite(psa_1d) & (ftir_interp >= thr) & (ftir_interp > 0.0)
+        ratio = np.full_like(self.pump, np.nan, dtype=float)
+        ratio[mask] = np.clip(psa_1d[mask], 0.0, None) / ftir_interp[mask]
+
+        if normalize and np.any(np.isfinite(ratio)):
+            rmax = float(np.nanmax(ratio))
+            if np.isfinite(rmax) and rmax > 0.0:
+                ratio = ratio / rmax
+        return self.pump.copy(), ratio, ftir_interp
+
+    def to_spectrum(
+        self,
+        t2_index: int = 0,
+        *,
+        use_raw: bool = False,
+        label: str | None = None,
+    ):
+        """Convert a single delay slice into a :class:`pymorgan.steadyState.Spectrum`."""
+        from ..steadyState.dataset import Spectrum, SpectrumKind
+
+        y = self._slice_1d(t2_index=t2_index, use_raw=use_raw)
+        t2_val = float(self.delays[0] if self.psa.ndim == 1 else self.delays[int(t2_index)])
+        t_unit = self.units.get("unitsT", "ps") if isinstance(self.units, dict) else "ps"
+        x_unit = self.units.get("unitsL", "cm-1") if isinstance(self.units, dict) else "cm-1"
+        raw_tag = " raw" if use_raw else ""
+        return Spectrum(
+            x=self.pump.copy(),
+            y=y.copy(),
+            kind=SpectrumKind.ABSORPTION,
+            x_units=x_unit,
+            label=label or f"PSA{raw_tag} (t2 = {t2_val:g} {t_unit})",
+            source=self.source,
+        )
+
+    def to_1d_dataset(self, *, use_raw: bool = False) -> SliceDataset1D:
+        """Convert single- or multi-``t2`` PSA into a :class:`SliceDataset1D`.
+
+        The returned dataset supports :meth:`Dataset1D.to_pdat` for direct
+        export into PyRATE-TA.
+        """
+        arr = self.psa_raw if use_raw else self.psa
+        z_mat = arr[np.newaxis, :] if arr.ndim == 1 else arr.T.copy()
+        units_copy = dict(self.units) if isinstance(self.units, dict) else {}
+        units_copy["slice_method"] = "PSA"
+        units_copy["citation"] = self.citation
+        return SliceDataset1D(
+            delays=np.asarray(self.delays, dtype=float).copy(),
+            probe=np.asarray(self.pump, dtype=float).copy(),
+            Z_matrix=z_mat,
+            units=units_copy,
+            source=f"{self.source or '2D'} [PSA]",
+        )
+
+    def save_csv(
+        self,
+        path: str | Path,
+        *,
+        include_citation: bool = True,
+        delimiter: str = ",",
+    ) -> Path:
+        """Export PSA data to CSV with metadata headers and optional citation."""
+        out = Path(path)
+        t_unit = self.units.get("unitsT", "ps") if isinstance(self.units, dict) else "ps"
+        x_unit = self.units.get("unitsL", "cm-1") if isinstance(self.units, dict) else "cm-1"
+
+        lines = [
+            "# PyMORGAN Pump Slice Amplitude (PSA) Export",
+            f"# Source: {self.source or 'unknown'}",
+            f"# Pump unit: {x_unit}",
+            f"# Delay unit: {t_unit}",
+            f"# Probe range: {self.probe_range if self.probe_range is not None else 'full'}",
+            f"# Diagonal window: {self.diag_window if self.diag_window is not None else 'none'}",
+            f"# Baseline mode: {self.baseline_mode}",
+            f"# Baseline regions: {list(self.baseline_regions)}",
+        ]
+        if include_citation:
+            for cline in self.citation.splitlines():
+                lines.append(f"# Citation: {cline}")
+
+        if not self.is_multi_t2:
+            lines.append(f"# t2: {float(self.delays[0]):.6g} {t_unit}")
+            lines.append(delimiter.join(["pump", "psa", "psa_raw", "baseline"]))
+            for i in range(self.pump.size):
+                lines.append(
+                    delimiter.join(
+                        [
+                            f"{self.pump[i]:.8g}",
+                            f"{self.psa[i]:.8g}",
+                            f"{self.psa_raw[i]:.8g}",
+                            f"{self.baseline[i]:.8g}",
+                        ]
+                    )
+                )
+        else:
+            delay_cols = [f"psa_t2_{float(t):.6g}{t_unit}" for t in self.delays]
+            lines.append(delimiter.join(["pump"] + delay_cols))
+            for i in range(self.pump.size):
+                row = [f"{self.pump[i]:.8g}"] + [
+                    f"{self.psa[i, j]:.8g}" for j in range(self.delays.size)
+                ]
+                lines.append(delimiter.join(row))
+
+        out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return out
+
+    def plot(self, **kwargs):
+        """Plot this PSA result via :func:`pymorgan.twoD.plot.plot_psa`."""
+        from .plot import plot_psa
+
+        return plot_psa(self, **kwargs)
+
+
+def pump_slice_amplitude(
+    data,
+    t2: float | Sequence[float] | np.ndarray | None = None,
+    *,
+    probe_range: tuple[float, float] | None = None,
+    diag_window: tuple[float, float] | float | None = None,
+    baseline: str = "linear",
+    baseline_regions: Sequence[tuple[float, float]] | None = None,
+    edge_fraction: float = 0.10,
+    poly_order: int = 1,
+    clip_negative: bool = False,
+    normalize: bool = False,
+    detector: int = 0,
+    notify_citation: bool = True,
+) -> PSAResult:
+    """Compute Pump Slice Amplitude (PSA) spectra from a 2-D dataset.
+
+    For each pump frequency ``w1`` at waiting time ``t2``::
+
+        PSA_raw(w1; t2) = max_{w3 in Omega_3(w1)} S(w1, w3; t2)
+                        - min_{w3 in Omega_3(w1)} S(w1, w3; t2)
+
+    as defined by Valentine, Al-Mualem, & Baiz (*J. Phys. Chem. A* **2021**,
+    *125*(29), 6498–6504; DOI: ``10.1021/acs.jpca.1c04558``). Because PSA takes
+    ``max - min``, it is strictly invariant to GSB/ESA sign conventions.
+
+    Parameters
+    ----------
+    data : Dataset2D
+        2-D spectroscopy dataset with ``pump``, ``probe``, ``delays``, and ``Z``.
+    t2 : float, sequence of float, or None, default None
+        Single population delay (returns 1-D arrays), sequence of delays, or
+        ``None`` to compute across all delays in ``data.delays`` (2-D arrays
+        of shape ``(Npump, Nt2)``).
+    probe_range : (float, float), optional
+        Fixed probe (``w3``) window applied to all pump slices.
+    diag_window : float or (below, above), optional
+        Diagonal-tracking probe band ``[w1 - below, w1 + above]`` (or symmetric
+        ``[w1 - d, w1 + d]`` for a scalar ``d``), intersected with
+        ``probe_range`` if both are provided.
+    baseline : {"linear", "constant", "quadratic", "poly", "none"}, default "linear"
+        Baseline subtraction model fitted to ``baseline_regions`` (or outer
+        ``edge_fraction`` edges when ``baseline_regions`` is ``None``).
+    baseline_regions : sequence of (lo, hi), optional
+        Explicit pump intervals used to fit the baseline.
+    edge_fraction : float, default 0.10
+        Fraction of the pump axis at each end used for baseline fitting when
+        ``baseline_regions`` is ``None``.
+    poly_order : int, default 1
+        Polynomial degree used when ``baseline="poly"``.
+    clip_negative : bool, default False
+        If ``True``, clip negative baseline-subtracted values to zero.
+    normalize : bool, default False
+        If ``True``, normalize each delay's PSA spectrum to unit peak height.
+    detector : int, default 0
+        Detector index for 4-D datasets.
+    notify_citation : bool, default True
+        Emit a once-per-session citation reminder for Valentine et al. (2021).
+    """
+    _notify_citation(
+        ("valentine2021_psa",),
+        method="Pump Slice Amplitude (PSA)",
+        emit=notify_citation,
+    )
+
+    pump = np.asarray(data.pump, dtype=float)
+    probe = np.asarray(data.probe, dtype=float)
+    if probe.ndim > 1:
+        d = int(np.clip(detector, 0, probe.shape[1] - 1))
+        probe = probe[:, d]
+
+    Z_all = np.asarray(data.Z, dtype=float)
+    if Z_all.ndim == 4:
+        d = int(np.clip(detector, 0, Z_all.shape[3] - 1))
+        Z_cube = Z_all[:, :, :, d]
+    elif Z_all.ndim == 3:
+        Z_cube = Z_all
+    else:
+        raise ValueError(f"Expected 3-D or 4-D data.Z for PSA, got shape {Z_all.shape}.")
+
+    all_delays = np.asarray(data.delays, dtype=float)
+    if t2 is None:
+        single_t2 = False
+        delay_indices = list(range(all_delays.size))
+    elif np.isscalar(t2):
+        single_t2 = True
+        delay_indices = [int(data.map_index(float(t2)))]
+    else:
+        single_t2 = False
+        delay_indices = [int(data.map_index(float(tv))) for tv in t2]
+        if not delay_indices:
+            raise ValueError("t2 sequence must not be empty.")
+
+    resolved_delays = all_delays[delay_indices]
+
+    norm_probe_range: tuple[float, float] | None = None
+    base_mask = np.ones(probe.size, dtype=bool)
+    if probe_range is not None:
+        p0, p1 = float(probe_range[0]), float(probe_range[1])
+        norm_probe_range = (min(p0, p1), max(p0, p1))
+        base_mask &= (probe >= norm_probe_range[0]) & (probe <= norm_probe_range[1])
+
+    norm_diag_win: tuple[float, float] | None = None
+    if diag_window is not None:
+        if np.isscalar(diag_window):
+            dv = float(diag_window)
+            if dv < 0:
+                raise ValueError(f"diag_window must be non-negative, got {diag_window}.")
+            norm_diag_win = (dv, dv)
+        else:
+            below, above = float(diag_window[0]), float(diag_window[1])
+            if below < 0 or above < 0:
+                raise ValueError(
+                    f"diag_window bounds must be non-negative, got {diag_window}."
+                )
+            norm_diag_win = (below, above)
+
+    b_mode, b_order = _normalize_baseline_mode(baseline, poly_order)
+    b_regions = (
+        _resolve_baseline_regions(pump, baseline_regions, edge_fraction)
+        if b_mode != "none"
+        else ()
+    )
+
+    n_pump = pump.size
+    n_t = len(delay_indices)
+    psa_raw_mat = np.full((n_pump, n_t), np.nan, dtype=float)
+    base_mat = np.zeros((n_pump, n_t), dtype=float)
+    psa_mat = np.full((n_pump, n_t), np.nan, dtype=float)
+
+    for j, d_idx in enumerate(delay_indices):
+        S = Z_cube[:, :, d_idx]
+        if norm_diag_win is None:
+            if np.any(base_mask):
+                sub = S[:, base_mask]
+                with np.errstate(all="ignore"):
+                    row_max = np.nanmax(sub, axis=1)
+                    row_min = np.nanmin(sub, axis=1)
+                psa_raw_1d = row_max - row_min
+                psa_raw_1d[~np.isfinite(psa_raw_1d)] = np.nan
+            else:
+                psa_raw_1d = np.full(n_pump, np.nan, dtype=float)
+        else:
+            below, above = norm_diag_win
+            psa_raw_1d = np.full(n_pump, np.nan, dtype=float)
+            for i in range(n_pump):
+                w1 = pump[i]
+                rmask = base_mask & (probe >= w1 - below) & (probe <= w1 + above)
+                if np.any(rmask):
+                    sl = S[i, rmask]
+                    finite = sl[np.isfinite(sl)]
+                    if finite.size > 0:
+                        psa_raw_1d[i] = float(np.max(finite) - np.min(finite))
+
+        base_1d = _fit_psa_baseline(pump, psa_raw_1d, b_mode, b_order, b_regions)
+        psa_1d = psa_raw_1d - base_1d
+        if clip_negative:
+            psa_1d = np.where(np.isfinite(psa_1d), np.clip(psa_1d, 0.0, None), np.nan)
+        if normalize and np.any(np.isfinite(psa_1d)):
+            pmax = float(np.nanmax(psa_1d))
+            if np.isfinite(pmax) and pmax > 0.0:
+                psa_1d = psa_1d / pmax
+
+        psa_raw_mat[:, j] = psa_raw_1d
+        base_mat[:, j] = base_1d
+        psa_mat[:, j] = psa_1d
+
+    units_dict = dict(data.units) if isinstance(getattr(data, "units", None), dict) else {}
+    src = getattr(data, "source", None)
+    if single_t2:
+        return PSAResult(
+            pump=pump.copy(),
+            psa=psa_mat[:, 0],
+            psa_raw=psa_raw_mat[:, 0],
+            baseline=base_mat[:, 0],
+            t2=float(resolved_delays[0]),
+            delays=resolved_delays.copy(),
+            baseline_mode=b_mode,
+            baseline_regions=b_regions,
+            probe_range=norm_probe_range,
+            diag_window=norm_diag_win,
+            units=units_dict,
+            source=str(src) if src is not None else None,
+        )
+    return PSAResult(
+        pump=pump.copy(),
+        psa=psa_mat,
+        psa_raw=psa_raw_mat,
+        baseline=base_mat,
+        t2=None,
+        delays=resolved_delays.copy(),
+        baseline_mode=b_mode,
+        baseline_regions=b_regions,
+        probe_range=norm_probe_range,
+        diag_window=norm_diag_win,
+        units=units_dict,
+        source=str(src) if src is not None else None,
+    )

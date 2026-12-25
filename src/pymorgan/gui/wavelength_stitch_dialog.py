@@ -159,7 +159,7 @@ class WavelengthStitchDialog(QDialog):
         subtitle.setStyleSheet("color: #2563eb; font-size: 9.5pt; font-weight: bold;")
         self.ctrl_layout.addWidget(subtitle)
 
-        desc = QLabel("Aligns delay sampling, optimizes overlap scaling, and blends adjacent probe windows.")
+        desc = QLabel("Aligns delay sampling, optimises overlap scaling, and blends adjacent probe windows.")
         desc.setWordWrap(True)
         desc.setStyleSheet("color: #64748b; font-size: 8.5pt; margin-bottom: 4px;")
         self.ctrl_layout.addWidget(desc)
@@ -195,7 +195,7 @@ class WavelengthStitchDialog(QDialog):
         self.ctrl_layout.addWidget(grp_inputs)
 
         # --- Group 2: Overlap && Scaling Optimization ---
-        grp_scale = QGroupBox("2. Overlap && Scaling Optimization")
+        grp_scale = QGroupBox("2. Overlap && Scaling Optimisation")
         vbox_sc = QVBoxLayout(grp_scale)
 
         self.lbl_overlap = QLabel("Detected Spectral Overlap: --")

@@ -295,6 +295,24 @@ def _legend_location_choices() -> list[str]:
     return list(LEGEND_LOCATIONS)
 
 
+def vpt2_mode_enabled(settings: Settings | None = None) -> bool:
+    """Return True when the hidden VPT2 2D-IR simulator mode is enabled.
+
+    Enabled either via the ``PYMORGAN_ENABLE_VPT2`` environment variable
+    (``1``/``true``/``yes``/``on``; also set by ``pymorgan --vpt2``) or via
+    ``enable_vpt2 = true`` in ``settings.toml`` (or 5-clicking the About title).
+    """
+    import os
+
+    env_val = os.environ.get("PYMORGAN_ENABLE_VPT2", "").strip().lower()
+    if env_val in ("1", "true", "yes", "on"):
+        return True
+    if env_val in ("0", "false", "no", "off"):
+        return False
+    s = settings if settings is not None else get_settings()
+    return bool(getattr(s, "enable_vpt2", False))
+
+
 def _loader_choices(branch: str) -> list[str]:
     """Registered loader names for ``"oneD"``/``"twoD"``, for the defaults combos.
 
@@ -305,7 +323,10 @@ def _loader_choices(branch: str) -> list[str]:
         if branch == "twoD":
             from pymorgan.twoD.load import available_map_loaders
 
-            return list(available_map_loaders())
+            loaders = list(available_map_loaders())
+            if not vpt2_mode_enabled():
+                loaders = [n for n in loaders if n != "VPT2_SIM"]
+            return loaders
         from pymorgan.oneD.load import available_loaders
 
         return list(available_loaders())
@@ -509,6 +530,10 @@ class Settings:
     default_oneD_datatype: str = "MESS_TRIR"
     default_twoD_datatype: str = "MESS_2DIR"
     default_calibration_datatype: str = "UniGE TRIR (Intensity)"
+    # Hidden power-user toggle for the VPT2 2D-IR simulator UI (intentionally
+    # omitted from Settings.field_specs()). Toggle via 5-clicking the About
+    # dialog title, `pymorgan --vpt2`, or PYMORGAN_ENABLE_VPT2=1.
+    enable_vpt2: bool = False
     # Optional override for the directory holding the .mplstyle files.
     styles_dir: Path | None = None
     # How to handle boundary NaNs introduced by chirp correction (extrapolate or crop)
@@ -797,6 +822,7 @@ class Settings:
             "default_oneD_datatype": "gui",
             "default_twoD_datatype": "gui",
             "default_calibration_datatype": "gui",
+            "enable_vpt2": "gui",
             "load_single_scans": "gui",
             "recent_dirs": "gui",
             "max_recent_dirs": "gui",

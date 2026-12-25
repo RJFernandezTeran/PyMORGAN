@@ -1576,15 +1576,21 @@ def run_kubo_fit(
             if progress_callback is not None:
                 progress_callback(idx + 1, n_delays, res_item)
 
+    from ..citations import cite as _cite
+    from ..citations import notify_citation as _notify_citation
+
+    _notify_citation(
+        ["robben2021_kubo"],
+        method="Direct Kubo 2D-IR Lineshape Fit",
+        emit=True,
+    )
     logger.info(
-        "\n%s\nDirect Kubo Model Fitting Completed (%d delay(s), mode=%s, workers=%d).\nMethod Reference:\n"
-        "  Robben, K. C.; Cheatum, C. M. Least-Squares Fitting of Multidimensional Spectra\n"
-        "  to Kubo Line-Shape Models. J. Phys. Chem. B 2021, 125, 46, 12876-12891.\n"
-        "  DOI: 10.1021/acs.jpcb.1c08764\n%s\n",
+        "\n%s\nDirect Kubo Model Fitting Completed (%d delay(s), mode=%s, workers=%d).\nMethod Reference:\n  %s\n%s\n",
         "=" * 80,
         n_delays,
         mode,
         workers,
+        _cite(["robben2021_kubo"]),
         "=" * 80,
     )
 
@@ -1926,6 +1932,13 @@ def run_kubo_global_fit(
                 "global_fit": True,
             })
 
+        from ..citations import notify_citation as _notify_citation
+
+        _notify_citation(
+            ["robben2021_kubo"],
+            method="Direct Kubo 2D-IR Lineshape Fit",
+            emit=True,
+        )
         return results
     finally:
         if pool is not None:

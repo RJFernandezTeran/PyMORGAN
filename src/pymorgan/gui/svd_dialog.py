@@ -158,7 +158,7 @@ class SVDDialog(QDialog):
         self.ctrl_layout.addWidget(grp_data)
 
         # --- Group 2: Window Limits & Centering ---
-        grp_lim = QGroupBox("Window Limits && Centering")
+        grp_lim = QGroupBox("Window Limits && Centring")
         vbox_lim = QVBoxLayout(grp_lim)
 
         t_min_data = float(np.min(self.dataset.delays))
@@ -210,17 +210,17 @@ class SVDDialog(QDialog):
 
         # Centering mode
         h_cent = QHBoxLayout()
-        h_cent.addWidget(QLabel("Centering:"))
+        h_cent.addWidget(QLabel("Centring:"))
         self.cent_combo = QComboBox()
         self.cent_combo.addItem("None (Uncentered)", "none")
         self.cent_combo.addItem("Average Spectrum", "spectrum")
         self.cent_combo.addItem("Average Kinetic", "kinetic")
-        self.cent_combo.addItem("Both (Double centered)", "both")
+        self.cent_combo.addItem("Both (Double centred)", "both")
         h_cent.addWidget(self.cent_combo)
         vbox_lim.addLayout(h_cent)
 
         # Apply limits button
-        self.btn_apply_limits = QPushButton("Apply Window / Centering")
+        self.btn_apply_limits = QPushButton("Apply Window / Centring")
         self.btn_apply_limits.setStyleSheet("font-weight: bold; padding: 5px;")
         self.btn_apply_limits.clicked.connect(self._recompute_svd)
         vbox_lim.addWidget(self.btn_apply_limits)

@@ -95,7 +95,7 @@ class MakeMovieDialog(QDialog):
             "Constant z-limits across all frames (global vmin/vmax)",
             "Rescale z-limits dynamically per frame (local vmin/vmax)",
         ])
-        form.addRow("Colorbar Scaling:", self.scale_cbx)
+        form.addRow("Colourbar Scaling:", self.scale_cbx)
 
         # Output format (lightweight, zero external binary dependencies)
         self.format_cbx = QComboBox(self)
